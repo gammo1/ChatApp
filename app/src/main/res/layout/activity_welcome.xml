@@ -6,7 +6,7 @@
     android:orientation="vertical"
     android:gravity="center"
     android:padding="30dp"
-    android:background="#FAF6F1">
+    android:background="@color/app_background">
 
     <TextView
         android:layout_width="wrap_content"
@@ -14,7 +14,7 @@
         android:text="Welcome to ChatApp"
         android:textSize="30sp"
         android:textStyle="bold"
-        android:textColor="#3B241C"
+        android:textColor="@color/app_text"
         android:layout_marginBottom="12dp"/>
 
     <TextView
@@ -22,7 +22,7 @@
         android:layout_height="wrap_content"
         android:text="Connect with people and stay in touch."
         android:textSize="16sp"
-        android:textColor="#927E70"
+        android:textColor="@color/app_muted"
         android:gravity="center"
         android:layout_marginBottom="40dp"/>
 

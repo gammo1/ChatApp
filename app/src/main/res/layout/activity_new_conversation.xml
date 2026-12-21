@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#FAF6F1">
+    android:background="@color/app_background">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -45,7 +45,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Conversation type"
-                android:textColor="#3B241C"
+                android:textColor="@color/app_text"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="10dp"/>
@@ -63,7 +63,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Private conversation"
-                    android:textColor="#3B241C"
+                    android:textColor="@color/app_text"
                     android:checked="true"
                     android:buttonTint="#79513D"/>
 
@@ -72,7 +72,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Group conversation"
-                    android:textColor="#3B241C"
+                    android:textColor="@color/app_text"
                     android:buttonTint="#79513D"/>
             </RadioGroup>
 
@@ -86,16 +86,16 @@
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
                 android:textSize="14sp"
-                android:textColor="#3B241C"
-                android:textColorHint="#927E70"
+                android:textColor="@color/app_text"
+                android:textColorHint="@color/app_muted"
                 android:background="@drawable/bg_search"
                 android:visibility="gone"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Select contacts"
-                android:textColor="#3B241C"
+                android:text="Find people"
+                android:textColor="@color/app_text"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 android:layout_marginTop="22dp"
@@ -104,8 +104,8 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="For a private chat, select one person. For a group, select at least two."
-                android:textColor="#927E70"
+                android:text="Search an exact username. Search again to add more people to a group."
+                android:textColor="@color/app_muted"
                 android:textSize="13sp"
                 android:layout_marginBottom="12dp"/>
 
@@ -121,11 +121,32 @@
                     android:id="@+id/loadingSelectableContactsText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Loading registered users..."
-                    android:textColor="#927E70"
+                    android:text="Search for a username to begin."
+                    android:textColor="@color/app_muted"
                     android:textSize="14sp"
                     android:padding="8dp"/>
             </LinearLayout>
+
+            <EditText
+                android:id="@+id/usernameSearchInput"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:hint="Exact username"
+                android:singleLine="true"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:background="@drawable/bg_search"/>
+
+            <Button
+                android:id="@+id/searchUserButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:text="Search username"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#79513D"/>
 
             <TextView
                 android:id="@+id/selectionError"

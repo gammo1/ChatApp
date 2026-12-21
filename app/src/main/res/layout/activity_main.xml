@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#FAF6F1">
+    android:background="@color/app_background">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -24,19 +24,10 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ChatApp"
+                android:text="Messages"
                 android:textColor="#FFFFFF"
-                android:textSize="25sp"
+                android:textSize="22sp"
                 android:textStyle="bold"/>
-
-            <TextView
-                android:id="@+id/chatsSubtitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Stay connected."
-                android:textColor="#E8D5C4"
-                android:textSize="14sp"
-                android:layout_marginTop="4dp"/>
         </LinearLayout>
 
         <Button
@@ -46,7 +37,7 @@
             android:text="+ New"
             android:textAllCaps="false"
             android:textSize="13sp"
-            android:textColor="#3B241C"
+            android:textColor="@color/app_text"
             android:backgroundTint="#E8D5C4"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"/>
@@ -65,20 +56,9 @@
         android:hint="Search conversations..."
         android:singleLine="true"
         android:textSize="14sp"
-        android:textColor="#3B241C"
-        android:textColorHint="#927E70"
+        android:textColor="@color/app_text"
+        android:textColorHint="@color/app_muted"
         android:background="@drawable/bg_search"/>
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Messages"
-        android:textColor="#3B241C"
-        android:textSize="20sp"
-        android:textStyle="bold"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="10dp"/>
 
     <ScrollView
         android:layout_width="match_parent"
@@ -99,7 +79,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Loading conversations..."
-                android:textColor="#927E70"
+                android:textColor="@color/app_muted"
                 android:textSize="14sp"
                 android:gravity="center"
                 android:padding="24dp"/>

@@ -3,7 +3,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FAF6F1"
+    android:background="@color/app_background"
     android:fillViewport="true">
 
     <LinearLayout
@@ -17,7 +17,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="ChatApp"
-            android:textColor="#3B241C"
+            android:textColor="@color/app_text"
             android:textSize="36sp"
             android:textStyle="bold"
             android:layout_marginBottom="12dp" />
@@ -26,7 +26,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Connect with people everywhere."
-            android:textColor="#927E70"
+            android:textColor="@color/app_muted"
             android:textSize="15sp"
             android:layout_marginBottom="40dp" />
 
@@ -34,7 +34,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Verify your phone"
-            android:textColor="#3B241C"
+            android:textColor="@color/app_text"
             android:textSize="25sp"
             android:textStyle="bold"
             android:layout_marginBottom="8dp" />
@@ -43,7 +43,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Enter your phone number to verify it before creating your username and password."
-            android:textColor="#927E70"
+            android:textColor="@color/app_muted"
             android:textSize="14sp"
             android:layout_marginBottom="24dp" />
 
@@ -55,8 +55,8 @@
             android:inputType="phone"
             android:singleLine="true"
             android:padding="14dp"
-            android:textColor="#3B241C"
-            android:textColorHint="#927E70"
+            android:textColor="@color/app_text"
+            android:textColorHint="@color/app_muted"
             android:backgroundTint="#B88968" />
 
         <Button
@@ -80,7 +80,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Verify your phone number"
-                android:textColor="#3B241C"
+                android:textColor="@color/app_text"
                 android:textSize="19sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="12dp" />

@@ -143,12 +143,14 @@ public class RegistrationActivity extends AppCompatActivity {
         profileDoc.put("usernameLower", usernameLower);
         profileDoc.put("displayName", username);
         profileDoc.put("status", "Available");
+        profileDoc.put("usernameSearchEnabled", true);
         profileDoc.put("updatedAt", FieldValue.serverTimestamp());
 
         Map<String, Object> phoneDoc = new HashMap<>();
         phoneDoc.put("username", username);
         phoneDoc.put("usernameLower", usernameLower);
         phoneDoc.put("phone", verifiedPhone);
+        phoneDoc.put("phoneDigits", verifiedPhone.replaceAll("[^0-9]", ""));
         phoneDoc.put("createdAt", FieldValue.serverTimestamp());
 
         firestore.runTransaction(transaction -> {

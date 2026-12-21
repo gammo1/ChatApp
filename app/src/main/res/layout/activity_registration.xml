@@ -3,7 +3,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FAF6F1"
+    android:background="@color/app_background"
     android:fillViewport="true">
 
     <LinearLayout
@@ -17,7 +17,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="ChatApp"
-            android:textColor="#3B241C"
+            android:textColor="@color/app_text"
             android:textSize="34sp"
             android:textStyle="bold"/>
 
@@ -25,7 +25,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Complete your account"
-            android:textColor="#3B241C"
+            android:textColor="@color/app_text"
             android:textSize="25sp"
             android:textStyle="bold"
             android:layout_marginTop="28dp"/>
@@ -34,7 +34,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Your phone number is verified. Choose a username and password for future logins."
-            android:textColor="#927E70"
+            android:textColor="@color/app_muted"
             android:textSize="14sp"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="16dp"/>
@@ -44,7 +44,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Verified phone:"
-            android:textColor="#3B241C"
+            android:textColor="@color/app_text"
             android:textSize="14sp"
             android:textStyle="bold"
             android:padding="12dp"
@@ -55,7 +55,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Username"
-            android:textColor="#3B241C"
+            android:textColor="@color/app_text"
             android:textStyle="bold"/>
 
         <EditText
@@ -66,15 +66,15 @@
             android:inputType="textNoSuggestions"
             android:singleLine="true"
             android:padding="14dp"
-            android:textColor="#3B241C"
-            android:textColorHint="#927E70"
+            android:textColor="@color/app_text"
+            android:textColorHint="@color/app_muted"
             android:backgroundTint="#B88968"/>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Password"
-            android:textColor="#3B241C"
+            android:textColor="@color/app_text"
             android:textStyle="bold"
             android:layout_marginTop="16dp"/>
 
@@ -86,15 +86,15 @@
             android:inputType="textPassword"
             android:singleLine="true"
             android:padding="14dp"
-            android:textColor="#3B241C"
-            android:textColorHint="#927E70"
+            android:textColor="@color/app_text"
+            android:textColorHint="@color/app_muted"
             android:backgroundTint="#B88968"/>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Confirm password"
-            android:textColor="#3B241C"
+            android:textColor="@color/app_text"
             android:textStyle="bold"
             android:layout_marginTop="16dp"/>
 
@@ -106,8 +106,8 @@
             android:inputType="textPassword"
             android:singleLine="true"
             android:padding="14dp"
-            android:textColor="#3B241C"
-            android:textColorHint="#927E70"
+            android:textColor="@color/app_text"
+            android:textColorHint="@color/app_muted"
             android:backgroundTint="#B88968"/>
 
         <Button

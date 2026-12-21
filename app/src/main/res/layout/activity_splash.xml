@@ -5,22 +5,13 @@
     android:layout_height="match_parent"
     android:gravity="center"
     android:orientation="vertical"
-    android:background="#FAF6F1">
+    android:background="@color/app_background">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="ChatApp"
-        android:textColor="#3B241C"
-        android:textSize="38sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Stay connected."
-        android:textColor="#927E70"
-        android:textSize="16sp" />
+    <ImageView
+        android:layout_width="180dp"
+        android:layout_height="180dp"
+        android:contentDescription="App logo"
+        android:scaleType="fitCenter"
+        android:src="@drawable/app_logo" />
 
 </LinearLayout>

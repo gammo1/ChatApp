@@ -1,9 +1,14 @@
 package com.example.chatapp;
 
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.provider.ContactsContract;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -15,13 +20,21 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
@@ -33,6 +46,7 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.WriteBatch;
+import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -60,8 +74,11 @@ public class MainActivity extends AppCompatActivity {
     private ListenerRegistration chatsListener;
     private ListenerRegistration contactsListener;
     private ListenerRegistration messagesListener;
+    private final List<ListenerRegistration> presenceListeners = new ArrayList<>();
 
     private EditText searchInput;
+    private ActivityResultLauncher<String[]> photoPicker;
+    private ActivityResultLauncher<String> contactsPermission;
     private final List<View> conversationCards = new ArrayList<>();
 
     private String activeConversationId;
@@ -74,17 +91,23 @@ public class MainActivity extends AppCompatActivity {
         final String usernameLower;
         final String displayName;
         final String status;
+        final boolean online;
 
-        ContactEntry(String username, String usernameLower, String displayName, String status) {
+        ContactEntry(String username, String usernameLower, String displayName, String status, boolean online) {
             this.username = username;
             this.usernameLower = usernameLower;
             this.displayName = displayName;
             this.status = status;
+            this.online = online;
         }
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        boolean darkMode = getSharedPreferences(PROFILE_PREFS, MODE_PRIVATE)
+                .getBoolean("dark_mode", false);
+        AppCompatDelegate.setDefaultNightMode(darkMode
+                ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
         super.onCreate(savedInstanceState);
 
         if (!SessionManager.isLoggedIn(this)) {
@@ -95,6 +118,19 @@ public class MainActivity extends AppCompatActivity {
 
         firestore = FirebaseFirestore.getInstance();
         preferences = getSharedPreferences(PROFILE_PREFS, MODE_PRIVATE);
+        photoPicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+            if (uri != null) {
+                try {
+                    getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (SecurityException ignored) { }
+                preferences.edit().putString("photo_uri", uri.toString()).apply();
+                saveProfilePhoto(uri);
+                if (currentScreen.equals("profile")) showProfile();
+            }
+        });
+        contactsPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+            if (granted && currentScreen.equals("contacts")) loadSavedPhoneContacts();
+        });
 
         currentUsername = SessionManager.getUsername(this);
         currentUsernameLower = SessionManager.getUsernameLower(this);
@@ -110,6 +146,27 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
+    @Override
+    protected void onStart() {
+        super.onStart();
+        setUserOnline(true);
+    }
+
+    @Override
+    protected void onStop() {
+        setUserOnline(false);
+        super.onStop();
+    }
+
+    private void setUserOnline(boolean online) {
+        if (firestore == null || TextUtils.isEmpty(currentUsernameLower)) return;
+        Map<String, Object> presence = new HashMap<>();
+        presence.put("online", online);
+        if (!online) presence.put("lastSeen", FieldValue.serverTimestamp());
+        firestore.collection("profiles").document(currentUsernameLower)
+                .set(presence, SetOptions.merge());
+    }
+
     private void clearListeners() {
         if (chatsListener != null) {
             chatsListener.remove();
@@ -123,6 +180,8 @@ public class MainActivity extends AppCompatActivity {
             messagesListener.remove();
             messagesListener = null;
         }
+        for (ListenerRegistration registration : presenceListeners) registration.remove();
+        presenceListeners.clear();
     }
 
     // ---------------- CHAT LIST ----------------
@@ -132,11 +191,6 @@ public class MainActivity extends AppCompatActivity {
         currentScreen = "chats";
         setContentView(R.layout.activity_main);
         setupBottomNavigation();
-
-        TextView subtitle = findViewById(R.id.chatsSubtitle);
-        if (!TextUtils.isEmpty(currentUsername)) {
-            subtitle.setText("Signed in as @" + currentUsername);
-        }
 
         Button newConversationButton = findViewById(R.id.newConversationButton);
         newConversationButton.setOnClickListener(v -> showNewConversation());
@@ -343,30 +397,113 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout contactsContainer = findViewById(R.id.contactsContainer);
         TextView emptyContactsText = findViewById(R.id.emptyContactsText);
 
-        contactsListener = firestore.collection("profiles")
-                .addSnapshotListener((snapshots, error) -> {
-                    if (error != null) {
+        EditText usernameInput = findViewById(R.id.usernameSearchInput);
+        Button searchButton = findViewById(R.id.searchUserButton);
+        Button phoneContactsButton = findViewById(R.id.findPhoneContactsButton);
+        emptyContactsText.setText("Search by username to find someone and start a chat.");
+        searchButton.setOnClickListener(v -> {
+            String enteredUsername = usernameInput.getText().toString().trim();
+            if (enteredUsername.startsWith("@")) enteredUsername = enteredUsername.substring(1);
+            if (enteredUsername.isEmpty()) {
+                usernameInput.setError("Enter a username");
+                return;
+            }
+            contactsContainer.removeAllViews();
+            emptyContactsText.setVisibility(View.VISIBLE);
+            emptyContactsText.setText("Searching...");
+            final String username = enteredUsername;
+            String key = username.toLowerCase(Locale.ROOT);
+            firestore.collection("profiles").document(key).get()
+                    .addOnSuccessListener(doc -> {
+                        if (!currentScreen.equals("contacts")) return;
+                        ContactEntry entry = contactFromProfile(doc);
+                        contactsContainer.removeAllViews();
+                        if (entry == null || !isUsernameSearchEnabled(doc)) {
+                            emptyContactsText.setVisibility(View.VISIBLE);
+                            emptyContactsText.setText("No account found for @" + username + ".");
+                        } else {
+                            emptyContactsText.setVisibility(View.GONE);
+                            contactsContainer.addView(buildContactCard(entry));
+                        }
+                    })
+                    .addOnFailureListener(e -> {
                         emptyContactsText.setVisibility(View.VISIBLE);
-                        emptyContactsText.setText("Could not load contacts: " + error.getMessage());
-                        return;
-                    }
+                        emptyContactsText.setText("Search failed: " + e.getMessage());
+                    });
+        });
+        phoneContactsButton.setOnClickListener(v -> {
+            if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_CONTACTS)
+                    == PackageManager.PERMISSION_GRANTED) {
+                loadSavedPhoneContacts();
+            } else {
+                contactsPermission.launch(android.Manifest.permission.READ_CONTACTS);
+            }
+        });
+    }
 
-                    contactsContainer.removeAllViews();
-                    List<ContactEntry> entries = extractOtherContacts(snapshots != null ? snapshots.getDocuments() : null);
-
-                    if (entries.isEmpty()) {
-                        emptyContactsText.setVisibility(View.VISIBLE);
-                        emptyContactsText.setText(
-                                "No other users yet.\nRegister a second test phone number to start chatting!"
-                        );
-                        return;
+    private void loadSavedPhoneContacts() {
+        LinearLayout container = findViewById(R.id.contactsContainer);
+        TextView empty = findViewById(R.id.emptyContactsText);
+        if (container == null || empty == null) return;
+        container.removeAllViews();
+        empty.setVisibility(View.VISIBLE);
+        empty.setText("Checking saved phone contacts...");
+        android.database.Cursor cursor = getContentResolver().query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER},
+                null, null, null);
+        if (cursor == null) {
+            empty.setText("Could not read phone contacts.");
+            return;
+        }
+        java.util.Set<String> numbers = new java.util.HashSet<>();
+        try {
+            int index = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER);
+            while (cursor.moveToNext()) {
+                if (index >= 0) {
+                    String number = cursor.getString(index);
+                    if (!TextUtils.isEmpty(number)) {
+                        String normalized = normalizePhone(number);
+                        if (!TextUtils.isEmpty(normalized)) numbers.add(normalized);
                     }
-
-                    emptyContactsText.setVisibility(View.GONE);
-                    for (ContactEntry entry : entries) {
-                        contactsContainer.addView(buildContactCard(entry));
-                    }
-                });
+                }
+            }
+        } finally {
+            cursor.close();
+        }
+        if (numbers.isEmpty()) {
+            empty.setText("No saved phone numbers were found.");
+            return;
+        }
+        final int[] pending = {numbers.size()};
+        final java.util.Set<String> shown = new java.util.HashSet<>();
+        for (String number : numbers) {
+            firestore.collection("phone_users").whereEqualTo("phoneDigits", number).get()
+                    .addOnSuccessListener(matches -> {
+                        for (DocumentSnapshot match : matches.getDocuments()) {
+                            String usernameLower = match.getString("usernameLower");
+                            if (TextUtils.isEmpty(usernameLower) || !shown.add(usernameLower)) continue;
+                            firestore.collection("profiles").document(usernameLower).get()
+                                    .addOnSuccessListener(profile -> {
+                                        ContactEntry entry = contactFromProfile(profile, true);
+                                        if (entry != null && currentScreen.equals("contacts")) {
+                                            empty.setVisibility(View.GONE);
+                                            container.addView(buildContactCard(entry));
+                                        }
+                                    });
+                        }
+                        if (--pending[0] == 0 && shown.isEmpty()) {
+                            empty.setVisibility(View.VISIBLE);
+                            empty.setText("None of your saved phone contacts are using ChatApp yet.");
+                        }
+                    })
+                    .addOnFailureListener(e -> {
+                        if (--pending[0] == 0 && shown.isEmpty()) {
+                            empty.setVisibility(View.VISIBLE);
+                            empty.setText("Could not match phone contacts: " + e.getMessage());
+                        }
+                    });
+        }
     }
 
     private View buildContactCard(ContactEntry entry) {
@@ -410,11 +547,11 @@ public class MainActivity extends AppCompatActivity {
         nameView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         nameView.setTypeface(null, Typeface.BOLD);
 
-        String meta = "@" + entry.username
-                + (!TextUtils.isEmpty(entry.status) ? " • " + entry.status : "");
+        String meta = entry.online ? "Online"
+                : (!TextUtils.isEmpty(entry.status) ? entry.status : "Offline");
         TextView statusView = new TextView(this);
         statusView.setText(meta);
-        statusView.setTextColor(0xFF927E70);
+        statusView.setTextColor(entry.online ? 0xFF32845A : 0xFF927E70);
         statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -425,6 +562,17 @@ public class MainActivity extends AppCompatActivity {
 
         textCol.addView(nameView);
         textCol.addView(statusView);
+
+        ListenerRegistration presenceListener = firestore.collection("profiles")
+                .document(entry.usernameLower)
+                .addSnapshotListener((profile, error) -> {
+                    if (error != null || profile == null || !profile.exists()) return;
+                    boolean online = Boolean.TRUE.equals(profile.getBoolean("online"));
+                    statusView.setText(online ? "Online"
+                            : (!TextUtils.isEmpty(entry.status) ? entry.status : "Offline"));
+                    statusView.setTextColor(online ? 0xFF32845A : 0xFF927E70);
+                });
+        presenceListeners.add(presenceListener);
 
         TextView chatLabel = new TextView(this);
         chatLabel.setText("Chat ›");
@@ -449,15 +597,12 @@ public class MainActivity extends AppCompatActivity {
         setupBottomNavigation();
 
         TextView avatarText = findViewById(R.id.profileAvatarText);
+        ImageView avatarImage = findViewById(R.id.profileAvatarImage);
+        Button photoButton = findViewById(R.id.changeProfilePhotoButton);
+        Button settingsButton = findViewById(R.id.openSettingsButton);
         TextView accountInfo = findViewById(R.id.profileAccountInfo);
-        EditText nameInput = findViewById(R.id.profileNameInput);
-        EditText statusInput = findViewById(R.id.profileStatusInput);
-        Button saveButton = findViewById(R.id.saveProfileButton);
-        Button logoutButton = findViewById(R.id.logoutButton);
-        TextView saveMessage = findViewById(R.id.profileSaveMessage);
 
         String savedName = preferences.getString("name", currentUsername);
-        String savedStatus = preferences.getString("status", "Available");
 
         if (!TextUtils.isEmpty(currentUsername) && !TextUtils.isEmpty(currentPhone)) {
             accountInfo.setText("@" + currentUsername + " • " + currentPhone);
@@ -470,8 +615,16 @@ public class MainActivity extends AppCompatActivity {
         }
 
         avatarText.setText(initialOf(!TextUtils.isEmpty(savedName) ? savedName : currentUsername));
-        nameInput.setText(savedName);
-        statusInput.setText(savedStatus);
+        String photoUri = preferences.getString("photo_uri", null);
+        if (!TextUtils.isEmpty(photoUri)) {
+            try {
+                avatarImage.setImageURI(Uri.parse(photoUri));
+                avatarImage.setVisibility(View.VISIBLE);
+                avatarText.setVisibility(View.GONE);
+            } catch (Exception ignored) { }
+        }
+        photoButton.setOnClickListener(v -> photoPicker.launch(new String[]{"image/*"}));
+        settingsButton.setOnClickListener(v -> showSettings());
 
         firestore.collection("profiles")
                 .document(currentUsernameLower)
@@ -480,67 +633,80 @@ public class MainActivity extends AppCompatActivity {
                     if (!currentScreen.equals("profile") || !doc.exists()) {
                         return;
                     }
-                    String remoteName = doc.getString("displayName");
-                    String remoteStatus = doc.getString("status");
-                    if (!TextUtils.isEmpty(remoteName)) {
-                        nameInput.setText(remoteName);
-                        avatarText.setText(initialOf(remoteName));
-                        preferences.edit().putString("name", remoteName).apply();
-                    }
-                    if (remoteStatus != null) {
-                        statusInput.setText(remoteStatus);
-                        preferences.edit().putString("status", remoteStatus).apply();
+                    String remotePhoto = doc.getString("photoBase64");
+                    if (!TextUtils.isEmpty(remotePhoto)) {
+                        try {
+                            byte[] bytes = android.util.Base64.decode(remotePhoto, android.util.Base64.DEFAULT);
+                            avatarImage.setImageBitmap(BitmapFactory.decodeByteArray(bytes, 0, bytes.length));
+                            avatarImage.setVisibility(View.VISIBLE);
+                            avatarText.setVisibility(View.GONE);
+                        } catch (IllegalArgumentException ignored) { }
                     }
                 });
 
-        saveButton.setOnClickListener(v -> {
-            String name = nameInput.getText().toString().trim();
-            String status = statusInput.getText().toString().trim();
+    }
 
-            if (name.isEmpty()) {
-                nameInput.setError("Please enter your name");
-                return;
-            }
+    private void showSettings() {
+        clearListeners();
+        currentScreen = "settings";
+        setContentView(R.layout.activity_settings);
+        setupBottomNavigation();
 
-            saveButton.setEnabled(false);
-            saveMessage.setText("Saving...");
+        SwitchMaterial darkModeSwitch = findViewById(R.id.darkModeSwitch);
+        SwitchMaterial notificationsSwitch = findViewById(R.id.notificationsSwitch);
+        SwitchMaterial usernameSearchSwitch = findViewById(R.id.usernameSearchEnabled);
+        Button doneButton = findViewById(R.id.settingsDoneButton);
+        Button logoutButton = findViewById(R.id.settingsLogoutButton);
 
-            Map<String, Object> updates = new HashMap<>();
-            updates.put("username", currentUsername);
-            updates.put("usernameLower", currentUsernameLower);
-            updates.put("displayName", name);
-            updates.put("status", status);
-            updates.put("updatedAt", FieldValue.serverTimestamp());
+        darkModeSwitch.setChecked(preferences.getBoolean("dark_mode", false));
+        notificationsSwitch.setChecked(preferences.getBoolean("notifications_enabled", true));
+        usernameSearchSwitch.setChecked(preferences.getBoolean("username_search_enabled", true));
 
-            firestore.collection("profiles")
-                    .document(currentUsernameLower)
-                    .set(updates, SetOptions.merge())
-                    .addOnSuccessListener(unused -> {
-                        saveButton.setEnabled(true);
-                        preferences.edit()
-                                .putString("name", name)
-                                .putString("status", status)
-                                .apply();
-                        avatarText.setText(initialOf(name));
-                        saveMessage.setText("Profile updated successfully.");
-                    })
-                    .addOnFailureListener(e -> {
-                        saveButton.setEnabled(true);
-                        saveMessage.setText("Could not update profile: " + e.getMessage());
-                    });
+        darkModeSwitch.setOnCheckedChangeListener((button, enabled) -> {
+            preferences.edit().putBoolean("dark_mode", enabled).apply();
+            AppCompatDelegate.setDefaultNightMode(enabled
+                    ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
         });
 
-        logoutButton.setOnClickListener(v -> {
-            clearListeners();
-            FirebaseAuth.getInstance().signOut();
-            SessionManager.clearSession(this);
-            preferences.edit().clear().apply();
+        notificationsSwitch.setOnCheckedChangeListener((button, enabled) ->
+                preferences.edit().putBoolean("notifications_enabled", enabled).apply());
 
-            Intent intent = new Intent(MainActivity.this, WelcomeActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
+        firestore.collection("profiles").document(currentUsernameLower).get()
+                .addOnSuccessListener(doc -> {
+                    if (currentScreen.equals("settings") && doc.exists()) {
+                        Boolean enabled = doc.getBoolean("usernameSearchEnabled");
+                        if (enabled != null) {
+                            usernameSearchSwitch.setChecked(enabled);
+                            preferences.edit().putBoolean("username_search_enabled", enabled).apply();
+                        }
+                    }
+                });
+
+        usernameSearchSwitch.setOnCheckedChangeListener((button, enabled) -> {
+            preferences.edit().putBoolean("username_search_enabled", enabled).apply();
+            Map<String, Object> update = new HashMap<>();
+            update.put("usernameSearchEnabled", enabled);
+            update.put("updatedAt", FieldValue.serverTimestamp());
+            firestore.collection("profiles").document(currentUsernameLower)
+                    .set(update, SetOptions.merge())
+                    .addOnFailureListener(error -> Toast.makeText(this,
+                            "Could not save discovery setting: " + error.getMessage(), Toast.LENGTH_SHORT).show());
         });
+
+        doneButton.setOnClickListener(v -> showProfile());
+        logoutButton.setOnClickListener(v -> logout());
+    }
+
+    private void logout() {
+        setUserOnline(false);
+        clearListeners();
+        FirebaseAuth.getInstance().signOut();
+        SessionManager.clearSession(this);
+        preferences.edit().clear().apply();
+        Intent intent = new Intent(MainActivity.this, WelcomeActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 
     // ---------------- NEW CONVERSATION ----------------
@@ -566,39 +732,43 @@ public class MainActivity extends AppCompatActivity {
         List<CheckBox> contactCheckBoxes = new ArrayList<>();
         List<ContactEntry> contactEntries = new ArrayList<>();
 
-        firestore.collection("profiles")
-                .get()
-                .addOnSuccessListener(snapshots -> {
-                    if (!currentScreen.equals("new_conversation")) {
-                        return;
-                    }
-
-                    selectableContainer.removeAllViews();
-                    List<ContactEntry> entries = extractOtherContacts(snapshots.getDocuments());
-
-                    if (entries.isEmpty()) {
-                        loadingText.setText("No other registered users found yet.");
-                        selectableContainer.addView(loadingText);
-                        startButton.setEnabled(false);
-                        return;
-                    }
-
-                    for (ContactEntry entry : entries) {
+        EditText usernameInput = findViewById(R.id.usernameSearchInput);
+        Button searchUserButton = findViewById(R.id.searchUserButton);
+        searchUserButton.setOnClickListener(v -> {
+            String enteredUsername = usernameInput.getText().toString().trim();
+            if (enteredUsername.startsWith("@")) enteredUsername = enteredUsername.substring(1);
+            if (enteredUsername.isEmpty()) {
+                usernameInput.setError("Enter a username");
+                return;
+            }
+            final String username = enteredUsername;
+            String key = username.toLowerCase(Locale.ROOT);
+            loadingText.setText("Searching...");
+            firestore.collection("profiles").document(key).get()
+                    .addOnSuccessListener(doc -> {
+                        if (!currentScreen.equals("new_conversation")) return;
+                        ContactEntry entry = contactFromProfile(doc);
+                        if (entry == null) {
+                            loadingText.setText("No account found for @" + username + ".");
+                            return;
+                        }
+                        for (ContactEntry existing : contactEntries) {
+                            if (existing.usernameLower.equals(entry.usernameLower)) {
+                                loadingText.setText("@" + entry.username + " is already selected.");
+                                return;
+                            }
+                        }
                         CheckBox checkBox = new CheckBox(this);
                         checkBox.setText(entry.displayName + " (@" + entry.username + ")");
                         checkBox.setTextColor(0xFF3B241C);
-                        checkBox.setButtonTintList(
-                                android.content.res.ColorStateList.valueOf(0xFF79513D)
-                        );
+                        checkBox.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFF79513D));
                         selectableContainer.addView(checkBox);
                         contactCheckBoxes.add(checkBox);
                         contactEntries.add(entry);
-                    }
-                })
-                .addOnFailureListener(e -> {
-                    loadingText.setText("Failed to load contacts: " + e.getMessage());
-                    startButton.setEnabled(false);
-                });
+                        loadingText.setText("Found @" + entry.username + ". Search again to add more people.");
+                    })
+                    .addOnFailureListener(e -> loadingText.setText("Search failed: " + e.getMessage()));
+        });
 
         startButton.setOnClickListener(v -> {
             selectionError.setText("");
@@ -632,6 +802,30 @@ public class MainActivity extends AppCompatActivity {
         });
 
         cancelButton.setOnClickListener(v -> showChats());
+    }
+
+    private void saveProfilePhoto(Uri uri) {
+        try (InputStream input = getContentResolver().openInputStream(uri)) {
+            if (input == null) return;
+            Bitmap source = BitmapFactory.decodeStream(input);
+            if (source == null) return;
+            int max = 256;
+            float scale = Math.min(1f, (float) max / Math.max(source.getWidth(), source.getHeight()));
+            Bitmap thumbnail = Bitmap.createScaledBitmap(source,
+                    Math.max(1, Math.round(source.getWidth() * scale)),
+                    Math.max(1, Math.round(source.getHeight() * scale)), true);
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            thumbnail.compress(Bitmap.CompressFormat.JPEG, 75, output);
+            String encoded = android.util.Base64.encodeToString(output.toByteArray(), android.util.Base64.NO_WRAP);
+            firestore.collection("profiles").document(currentUsernameLower)
+                    .set(Collections.singletonMap("photoBase64", encoded), SetOptions.merge())
+                    .addOnFailureListener(e -> Toast.makeText(this,
+                            "Could not save profile photo: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+            if (thumbnail != source) thumbnail.recycle();
+            source.recycle();
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not open that image.", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void openOrCreatePrivateConversation(ContactEntry other) {
@@ -975,11 +1169,40 @@ public class MainActivity extends AppCompatActivity {
                 displayName = username;
             }
             String status = doc.getString("status");
-            entries.add(new ContactEntry(username, usernameLower, displayName, status != null ? status : ""));
+            entries.add(new ContactEntry(username, usernameLower, displayName,
+                    status != null ? status : "", Boolean.TRUE.equals(doc.getBoolean("online"))));
         }
 
         Collections.sort(entries, (a, b) -> a.displayName.compareToIgnoreCase(b.displayName));
         return entries;
+    }
+
+    private ContactEntry contactFromProfile(DocumentSnapshot doc) {
+        return contactFromProfile(doc, false);
+    }
+
+    private ContactEntry contactFromProfile(DocumentSnapshot doc, boolean fromSavedPhoneContact) {
+        if (doc == null || !doc.exists() || doc.getId().equals(currentUsernameLower)
+                || (!fromSavedPhoneContact && !isUsernameSearchEnabled(doc))) return null;
+        String usernameLower = doc.getString("usernameLower");
+        if (TextUtils.isEmpty(usernameLower)) usernameLower = doc.getId();
+        String username = doc.getString("username");
+        if (TextUtils.isEmpty(username)) username = usernameLower;
+        String displayName = doc.getString("displayName");
+        if (TextUtils.isEmpty(displayName)) displayName = username;
+        String status = doc.getString("status");
+        return new ContactEntry(username, usernameLower, displayName, status != null ? status : "",
+                Boolean.TRUE.equals(doc.getBoolean("online")));
+    }
+
+    private boolean isUsernameSearchEnabled(DocumentSnapshot doc) {
+        Boolean enabled = doc.getBoolean("usernameSearchEnabled");
+        return enabled == null || enabled;
+    }
+
+    private String normalizePhone(String phone) {
+        if (phone == null) return "";
+        return phone.replaceAll("[^0-9]", "");
     }
 
     private String initialOf(String text) {
@@ -1024,7 +1247,9 @@ public class MainActivity extends AppCompatActivity {
                 new OnBackPressedCallback(true) {
                     @Override
                     public void handleOnBackPressed() {
-                        if (!currentScreen.equals("chats")) {
+                        if (currentScreen.equals("settings")) {
+                            showProfile();
+                        } else if (!currentScreen.equals("chats")) {
                             showChats();
                         } else {
                             setEnabled(false);

@@ -2,4 +2,7 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="app_background">#FAF6F1</color>
+    <color name="app_text">#3B241C</color>
+    <color name="app_muted">#927E70</color>
 </resources>

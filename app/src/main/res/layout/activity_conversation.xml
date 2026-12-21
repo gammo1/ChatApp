@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#FAF6F1">
+    android:background="@color/app_background">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -75,7 +75,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Loading messages..."
-                android:textColor="#927E70"
+                android:textColor="@color/app_muted"
                 android:textSize="14sp"
                 android:gravity="center"
                 android:padding="20dp"/>
@@ -100,8 +100,8 @@
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
             android:textSize="14sp"
-            android:textColor="#3B241C"
-            android:textColorHint="#927E70"
+            android:textColor="@color/app_text"
+            android:textColorHint="@color/app_muted"
             android:background="@drawable/bg_search"/>
 
         <Button
