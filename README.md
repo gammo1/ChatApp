@@ -1,103 +1,99 @@
 # ChatApp
 
-An educational Android messaging app written in **Java** that uses the **Firebase Spark (free) plan** — no paid subscription or SMS billing required.
+**ChatApp** is an Android messaging application built with Java and XML. The project aims to provide a simple platform for user registration, account management, and real-time communication.
+
+The application is being developed as a practical Android software engineering project.
+
+## Technologies
+
+- **Language:** Java
+- **UI:** XML
+- **Development Environment:** Android Studio
+- **Backend:** Firebase
+- **Authentication:** Firebase Phone Authentication
+- **Database:** Cloud Firestore
+- **Build System:** Gradle
 
 ## Features
 
-- **Splash screen** (`SplashActivity`) — checks saved session state and routes to the home screen or welcome screen.
-- **Registration flow** (`WelcomeActivity` → `PhoneAuthActivity` → `RegistrationActivity`):
-  - Verifies the user's phone number using Firebase Phone Authentication (test phone numbers + 6-digit OTP codes, free on Spark plan).
-  - Supports Ethiopian phone formats (`09...`, `07...`, `9...`, `7...`, `251...`, and `+251...`) normalized to E.164.
-  - After verification, checks if the phone is already registered. New users create a unique **username** and **password** (stored with a random salt and `PBKDF2WithHmacSHA256` hash in Firestore).
-- **Username & password login** (`LoginActivity`):
-  - Returning users sign in with their username and password without needing SMS OTP each time.
-- **Real-time chats** (`MainActivity`):
-  - Live conversation list synced with Cloud Firestore (`addSnapshotListener`).
-  - Live search across conversations.
-  - **Contacts** tab showing other registered users — tap any user to open a private chat.
-  - **+ New** conversation screen supporting both **private** (1-on-1) and **group** chats (with optional group name).
-  - **Conversation** screen with outgoing/incoming bubbles, sender labels in groups, timestamps, and auto-scroll.
-  - **Profile** tab synced to Firestore (`displayName` and `status`) with **Log out**.
+The application is being developed incrementally. Current and planned functionality includes:
 
-## Free Firebase Setup (Spark Plan)
+- Phone number verification.
+- User registration and account setup.
+- User profiles.
+- User login and account management.
+- Contact discovery.
+- One-to-one conversations.
+- Real-time messaging.
+- Group conversations (planned).
 
-1. **Create a Firebase project** on the free **Spark** plan in the [Firebase Console](https://console.firebase.google.com/).
-2. **Add an Android app** with package name `com.example.chatapp`.
-3. Download **`google-services.json`** and place it in:
-   ```text
-   app/google-services.json
-   ```
-   *(This file is listed in `.gitignore` so it is never committed to GitHub.)*
-4. **Enable Phone Authentication with test numbers (free, no SMS charges):**
-   - Go to **Authentication → Sign-in method → Phone** and enable it.
-   - Under **Phone numbers for testing**, add your test phone numbers (e.g. `+251911000001`, `+251911000002`) with 6-digit codes (e.g. `123456`).
-5. **Create a Cloud Firestore database:**
-   - Go to **Firestore Database → Create database** (free Spark tier).
-   - Open the **Rules** tab and publish the rules below.
+Features are subject to ongoing development and testing.
 
-### Firestore Security Rules
+## Project Structure
 
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // Auth credentials (username lookup only — collection listing is disabled)
-    match /users/{usernameLower} {
-      allow get: if true;
-      allow list: if false;
-      allow create: if request.auth != null
-                    && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if request.auth != null
-                            && resource.data.uid == request.auth.uid;
-    }
-
-    // Maps a verified Firebase Phone Auth UID to a registered username
-    match /phone_users/{uid} {
-      allow get, create: if request.auth != null && request.auth.uid == uid;
-      allow list, update, delete: if false;
-    }
-
-    // Public user directory (no password hashes or phone numbers)
-    match /profiles/{usernameLower} {
-      allow read, create, update: if true;
-      allow delete: if false;
-    }
-
-    // Private & group conversations
-    match /conversations/{conversationId} {
-      allow read, create, update: if true;
-      allow delete: if false;
-
-      match /messages/{messageId} {
-        allow read, create: if true;
-        allow update, delete: if false;
-      }
-    }
-  }
-}
+```text
+ChatApp/
+├── app/
+│   ├── src/
+│   │   └── main/
+│   │       ├── java/
+│   │       │   └── com/example/chatapp/
+│   │       ├── res/
+│   │       └── AndroidManifest.xml
+│   └── google-services.json
+├── gradle/
+├── build.gradle
+├── settings.gradle
+└── README.md
 ```
 
-> **Educational vs. production note:** Returning users log in with a username/password verified directly against `users/{usernameLower}` (no paid backend or extra auth providers required), so `FirebaseAuth.getCurrentUser()` may be `null` after logging out and logging back in. Because of that, the rules above keep `profiles`, `conversations`, and `messages` accessible for educational testing. For a real production app, use Firebase Auth's built-in Email/Password provider or a server/Cloud Function to issue custom tokens, and require `request.auth != null` with participant checks on all collections.
+## Requirements
 
-## Firestore Data Model
+- Android Studio
+- Android SDK
+- JDK 21
+- A configured Firebase project
+- An Android emulator or physical Android device
 
-- `users/{usernameLower}` — `{ uid, username, usernameLower, phone, passwordSalt, passwordHash, createdAt }`
-- `phone_users/{uid}` — `{ username, usernameLower, phone, createdAt }`
-- `profiles/{usernameLower}` — `{ uid, username, usernameLower, displayName, status, updatedAt }`
-- `conversations/{conversationId}` — `{ type, title, participants, participantNames, lastMessage, lastMessageSender, lastMessageAt, createdAt }`
-  - Private chat IDs are deterministic: `private_<userA>__<userB>` (sorted alphabetically).
-- `conversations/{conversationId}/messages/{messageId}` — `{ senderUsername, senderUsernameLower, text, createdAt }`
+## Setup
 
-## Tech Stack
+1. Clone the repository:
 
-- **Language:** Java 11
-- **Android SDK:** `minSdk = 26` (Android 8.0+), `compileSdk = 35`, `targetSdk = 35`
-- **UI:** XML Views, Material 3 (`Theme.Material3.DayNight.NoActionBar`)
-- **Backend:** Firebase Authentication (Phone Auth test numbers) & Cloud Firestore
+```bash
+git clone https://github.com/gammo1/ChatApp.git
+```
 
-## Build & Run
+2. Open the project in Android Studio.
 
-1. Open the project in **Android Studio**.
-2. Add your `app/google-services.json`.
-3. Sync Gradle and run on an emulator or Android 8.0+ device.
-4. Register two test phone numbers to test contacts, private chats, group chats, and username/password login/logout.
+3. Configure Firebase:
+   - Create or select a Firebase project.
+   - Register an Android application using the package name `com.example.chatapp`.
+   - Enable Phone Authentication.
+   - Create a Cloud Firestore database.
+   - Add your Firebase configuration file as `app/google-services.json`.
+
+4. Build and run the application using Android Studio.
+
+Alternatively, build from the project directory:
+
+```powershell
+.\gradlew assembleDebug
+```
+
+## Firebase Configuration and Security
+
+Firebase configuration is required for authentication and database functionality.
+
+**Important security considerations:**
+
+- Never commit private credentials, service-account keys, or other secrets.
+- Do not use unrestricted Firestore rules in a public or production application.
+- Database access should be restricted using authenticated user identities and appropriate authorization rules.
+- User credentials and private information must be handled securely.
+
+For development, use test accounts and non-sensitive data. Review and secure Firebase Authentication and Firestore rules before deploying the application.
+
+## Development Status
+
+ChatApp is an actively developed project. Features are implemented and tested progressively, with further improvements planned for usability, security, and reliability.
+
