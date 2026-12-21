@@ -10,25 +10,46 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:padding="22dp"
         android:background="#3B241C">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="ChatApp"
-            android:textColor="#FFFFFF"
-            android:textSize="25sp"
-            android:textStyle="bold"/>
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-        <TextView
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ChatApp"
+                android:textColor="#FFFFFF"
+                android:textSize="25sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:id="@+id/chatsSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Stay connected."
+                android:textColor="#E8D5C4"
+                android:textSize="14sp"
+                android:layout_marginTop="4dp"/>
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/newConversationButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Stay connected."
-            android:textColor="#E8D5C4"
-            android:textSize="14sp"
-            android:layout_marginTop="4dp"/>
+            android:layout_height="40dp"
+            android:text="+ New"
+            android:textAllCaps="false"
+            android:textSize="13sp"
+            android:textColor="#3B241C"
+            android:backgroundTint="#E8D5C4"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"/>
     </LinearLayout>
 
     <EditText
@@ -44,6 +65,8 @@
         android:hint="Search conversations..."
         android:singleLine="true"
         android:textSize="14sp"
+        android:textColor="#3B241C"
+        android:textColorHint="#927E70"
         android:background="@drawable/bg_search"/>
 
     <TextView
@@ -55,7 +78,7 @@
         android:textStyle="bold"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
-        android:paddingBottom="12dp"/>
+        android:paddingBottom="10dp"/>
 
     <ScrollView
         android:layout_width="match_parent"
@@ -71,170 +94,21 @@
             android:paddingEnd="16dp"
             android:paddingBottom="12dp">
 
-            <!-- Abebe -->
-            <LinearLayout
-                android:id="@+id/chatAbebe"
+            <TextView
+                android:id="@+id/emptyChatsText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="14dp"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_chat_item"
-                android:clickable="true"
-                android:focusable="true">
+                android:text="Loading conversations..."
+                android:textColor="#927E70"
+                android:textSize="14sp"
+                android:gravity="center"
+                android:padding="24dp"/>
 
-                <TextView
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:gravity="center"
-                    android:text="A"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_avatar"/>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginStart="12dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Abebe"
-                        android:textColor="#3B241C"
-                        android:textSize="16sp"
-                        android:textStyle="bold"/>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Hey, how are you?"
-                        android:textColor="#927E70"
-                        android:textSize="13sp"
-                        android:layout_marginTop="4dp"/>
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="10:30"
-                    android:textColor="#927E70"
-                    android:textSize="11sp"/>
-            </LinearLayout>
-
-            <!-- Software Engineering Team -->
             <LinearLayout
-                android:id="@+id/chatSoftwareTeam"
+                android:id="@+id/conversationsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="14dp"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_chat_item"
-                android:clickable="true"
-                android:focusable="true">
-
-                <TextView
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:gravity="center"
-                    android:text="S"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_group_avatar"/>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginStart="12dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Software Engineering Team"
-                        android:textColor="#3B241C"
-                        android:textSize="16sp"
-                        android:textStyle="bold"/>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="You: Let's discuss the project."
-                        android:textColor="#927E70"
-                        android:textSize="13sp"
-                        android:layout_marginTop="4dp"/>
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="09:45"
-                    android:textColor="#927E70"
-                    android:textSize="11sp"/>
-            </LinearLayout>
-
-            <!-- Mekdes -->
-            <LinearLayout
-                android:id="@+id/chatMekdes"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="14dp"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_chat_item"
-                android:clickable="true"
-                android:focusable="true">
-
-                <TextView
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:gravity="center"
-                    android:text="M"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_avatar"/>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginStart="12dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Mekdes"
-                        android:textColor="#3B241C"
-                        android:textSize="16sp"
-                        android:textStyle="bold"/>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="See you tomorrow!"
-                        android:textColor="#927E70"
-                        android:textSize="13sp"
-                        android:layout_marginTop="4dp"/>
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Yesterday"
-                    android:textColor="#927E70"
-                    android:textSize="11sp"/>
-            </LinearLayout>
+                android:orientation="vertical"/>
 
         </LinearLayout>
     </ScrollView>

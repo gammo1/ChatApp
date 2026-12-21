@@ -33,7 +33,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Welcome!"
+            android:text="Verify your phone"
             android:textColor="#3B241C"
             android:textSize="25sp"
             android:textStyle="bold"
@@ -42,7 +42,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Enter your phone number to create your account or sign in."
+            android:text="Enter your phone number to verify it before creating your username and password."
             android:textColor="#927E70"
             android:textSize="14sp"
             android:layout_marginBottom="24dp" />
@@ -126,6 +126,19 @@
             android:textSize="13sp"
             android:gravity="center"
             android:layout_marginTop="22dp" />
+
+        <TextView
+            android:id="@+id/goToLoginText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Already have an account? Login"
+            android:textColor="#79513D"
+            android:textSize="14sp"
+            android:gravity="center"
+            android:padding="16dp"
+            android:layout_marginTop="8dp"
+            android:clickable="true"
+            android:focusable="true" />
 
     </LinearLayout>
 

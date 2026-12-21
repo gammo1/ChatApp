@@ -5,13 +5,13 @@
     android:layout_height="match_parent"
     android:gravity="center"
     android:orientation="vertical"
-    android:background="#FFFFFF">
+    android:background="#FAF6F1">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="ChatApp"
-        android:textColor="#16A34A"
+        android:textColor="#3B241C"
         android:textSize="38sp"
         android:textStyle="bold" />
 
@@ -20,7 +20,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="Stay connected."
-        android:textColor="#777777"
+        android:textColor="#927E70"
         android:textSize="16sp" />
 
 </LinearLayout>

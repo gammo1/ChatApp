@@ -12,7 +12,10 @@ public class SplashActivity extends AppCompatActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private final Runnable navigateRunnable = () -> {
-        startActivity(new Intent(SplashActivity.this, WelcomeActivity.class));
+        Class<?> target = SessionManager.isLoggedIn(SplashActivity.this)
+                ? MainActivity.class
+                : WelcomeActivity.class;
+        startActivity(new Intent(SplashActivity.this, target));
         finish();
     };
 

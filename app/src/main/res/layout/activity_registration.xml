@@ -24,20 +24,32 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Create your account"
+            android:text="Complete your account"
             android:textColor="#3B241C"
             android:textSize="25sp"
             android:textStyle="bold"
-            android:layout_marginTop="35dp"/>
+            android:layout_marginTop="28dp"/>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Join ChatApp and stay connected with the people who matter."
+            android:text="Your phone number is verified. Choose a username and password for future logins."
             android:textColor="#927E70"
             android:textSize="14sp"
             android:layout_marginTop="8dp"
-            android:layout_marginBottom="28dp"/>
+            android:layout_marginBottom="16dp"/>
+
+        <TextView
+            android:id="@+id/verifiedPhoneText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Verified phone:"
+            android:textColor="#3B241C"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:padding="12dp"
+            android:background="@drawable/bg_chat_item"
+            android:layout_marginBottom="22dp"/>
 
         <TextView
             android:layout_width="wrap_content"
@@ -51,27 +63,7 @@
             android:layout_width="match_parent"
             android:layout_height="55dp"
             android:hint="Choose a username"
-            android:inputType="text"
-            android:singleLine="true"
-            android:padding="14dp"
-            android:textColor="#3B241C"
-            android:textColorHint="#927E70"
-            android:backgroundTint="#B88968"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Phone number"
-            android:textColor="#3B241C"
-            android:textStyle="bold"
-            android:layout_marginTop="16dp"/>
-
-        <EditText
-            android:id="@+id/registrationPhoneInput"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:hint="+251 9XXXXXXXX"
-            android:inputType="phone"
+            android:inputType="textNoSuggestions"
             android:singleLine="true"
             android:padding="14dp"
             android:textColor="#3B241C"
@@ -90,7 +82,7 @@
             android:id="@+id/passwordInput"
             android:layout_width="match_parent"
             android:layout_height="55dp"
-            android:hint="Create a password"
+            android:hint="Create a password (min 8 characters)"
             android:inputType="textPassword"
             android:singleLine="true"
             android:padding="14dp"
@@ -122,12 +114,22 @@
             android:id="@+id/continueButton"
             android:layout_width="match_parent"
             android:layout_height="55dp"
-            android:text="Continue"
+            android:text="Create account"
             android:textAllCaps="false"
             android:textSize="16sp"
             android:textColor="#FFFFFF"
             android:backgroundTint="#79513D"
-            android:layout_marginTop="30dp"/>
+            android:layout_marginTop="28dp"/>
+
+        <TextView
+            android:id="@+id/registrationStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="#79513D"
+            android:textSize="13sp"
+            android:gravity="center"
+            android:layout_marginTop="14dp"/>
 
         <TextView
             android:id="@+id/loginText"
@@ -137,7 +139,9 @@
             android:textColor="#79513D"
             android:textSize="14sp"
             android:gravity="center"
-            android:padding="18dp"/>
+            android:padding="16dp"
+            android:clickable="true"
+            android:focusable="true"/>
 
     </LinearLayout>
 

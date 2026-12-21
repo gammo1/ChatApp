@@ -20,6 +20,6 @@ public class WelcomeActivity extends AppCompatActivity {
                 startActivity(new Intent(this, PhoneAuthActivity.class)));
 
         loginButton.setOnClickListener(v ->
-                startActivity(new Intent(this, PhoneAuthActivity.class)));
+                startActivity(new Intent(this, LoginActivity.class)));
     }
 }

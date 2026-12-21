@@ -40,15 +40,19 @@
                 android:text="Conversation"
                 android:textColor="#FFFFFF"
                 android:textSize="18sp"
-                android:textStyle="bold"/>
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:ellipsize="end"/>
 
             <TextView
                 android:id="@+id/conversationSubtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Local conversation"
+                android:text=""
                 android:textColor="#E8D5C4"
-                android:textSize="12sp"/>
+                android:textSize="12sp"
+                android:singleLine="true"
+                android:ellipsize="end"/>
         </LinearLayout>
     </LinearLayout>
 
@@ -64,7 +68,18 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp"/>
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/emptyMessagesText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Loading messages..."
+                android:textColor="#927E70"
+                android:textSize="14sp"
+                android:gravity="center"
+                android:padding="20dp"/>
+        </LinearLayout>
     </ScrollView>
 
     <LinearLayout
@@ -85,6 +100,8 @@
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
             android:textSize="14sp"
+            android:textColor="#3B241C"
+            android:textColorHint="#927E70"
             android:background="@drawable/bg_search"/>
 
         <Button

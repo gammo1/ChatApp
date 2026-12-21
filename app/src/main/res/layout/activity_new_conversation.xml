@@ -76,6 +76,21 @@
                     android:buttonTint="#79513D"/>
             </RadioGroup>
 
+            <EditText
+                android:id="@+id/groupNameInput"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="14dp"
+                android:hint="Group name (optional)"
+                android:singleLine="true"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:textSize="14sp"
+                android:textColor="#3B241C"
+                android:textColorHint="#927E70"
+                android:background="@drawable/bg_search"
+                android:visibility="gone"/>
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -84,7 +99,7 @@
                 android:textSize="17sp"
                 android:textStyle="bold"
                 android:layout_marginTop="22dp"
-                android:layout_marginBottom="10dp"/>
+                android:layout_marginBottom="8dp"/>
 
             <TextView
                 android:layout_width="match_parent"
@@ -95,43 +110,21 @@
                 android:layout_marginBottom="12dp"/>
 
             <LinearLayout
+                android:id="@+id/selectableContactsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:background="@drawable/bg_chat_item"
                 android:padding="12dp">
 
-                <CheckBox
-                    android:id="@+id/selectAbebe"
+                <TextView
+                    android:id="@+id/loadingSelectableContactsText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Abebe"
-                    android:textColor="#3B241C"
-                    android:buttonTint="#79513D"/>
-
-                <CheckBox
-                    android:id="@+id/selectMekdes"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Mekdes"
-                    android:textColor="#3B241C"
-                    android:buttonTint="#79513D"/>
-
-                <CheckBox
-                    android:id="@+id/selectHana"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Hana"
-                    android:textColor="#3B241C"
-                    android:buttonTint="#79513D"/>
-
-                <CheckBox
-                    android:id="@+id/selectDawit"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Dawit"
-                    android:textColor="#3B241C"
-                    android:buttonTint="#79513D"/>
+                    android:text="Loading registered users..."
+                    android:textColor="#927E70"
+                    android:textSize="14sp"
+                    android:padding="8dp"/>
             </LinearLayout>
 
             <TextView
