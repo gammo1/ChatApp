@@ -1,48 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="64dp"
+    android:layout_height="60dp"
     android:orientation="horizontal"
     android:gravity="center"
     android:background="#3B241C"
-    android:padding="6dp">
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp">
 
-    <TextView
+    <ImageButton
         android:id="@+id/navChats"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:gravity="center"
-        android:text="Chats"
-        android:textColor="#E8D5C4"
-        android:textStyle="bold"
-        android:textSize="14sp"
-        android:clickable="true"
-        android:focusable="true"/>
+        android:src="@drawable/ic_nav_chats"
+        android:contentDescription="Chats"
+        android:scaleType="center"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:tint="#E8D5C4" />
 
-    <TextView
+    <ImageButton
         android:id="@+id/navContacts"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:gravity="center"
-        android:text="Contacts"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:clickable="true"
-        android:focusable="true"/>
+        android:src="@drawable/ic_nav_contacts"
+        android:contentDescription="Contacts"
+        android:scaleType="center"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:tint="#FFFFFF" />
 
-    <TextView
+    <ImageButton
         android:id="@+id/navProfile"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:gravity="center"
-        android:text="Profile"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:clickable="true"
-        android:focusable="true"/>
+        android:src="@drawable/ic_nav_profile"
+        android:contentDescription="Profile"
+        android:scaleType="center"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:tint="#FFFFFF" />
 
 </LinearLayout>

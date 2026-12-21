@@ -5,30 +5,51 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/app_background">
+    android:background="@color/app_background"
+    >
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="104dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
+        android:layout_marginBottom="-12dp"
         android:padding="22dp"
-        android:background="#3B241C">
+        android:background="@drawable/bg_header_curve">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="Open your profile"
+            android:layout_marginEnd="12dp">
+            <ImageButton
+                android:id="@+id/homeProfileAvatar"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:src="@drawable/ic_nav_profile"
+                android:scaleType="centerInside"
+                android:background="@drawable/bg_avatar"
+                android:clipToOutline="true"
+                android:tint="#FFFFFF"
+                android:clickable="false"
+                android:focusable="false" />
             <TextView
+                android:id="@+id/homeConnectionStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Messages"
-                android:textColor="#FFFFFF"
-                android:textSize="22sp"
-                android:textStyle="bold"/>
+                android:text="Connecting"
+                android:textColor="#E8D5C4"
+                android:textSize="10sp" />
         </LinearLayout>
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
         <Button
             android:id="@+id/newConversationButton"

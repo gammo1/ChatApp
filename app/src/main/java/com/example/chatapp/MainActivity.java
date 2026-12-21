@@ -2,6 +2,11 @@ package com.example.chatapp;
 
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.app.Dialog;
+import android.graphics.drawable.ColorDrawable;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -16,9 +21,12 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ImageView;
 import android.widget.RadioGroup;
@@ -26,26 +34,31 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.appcompat.app.AlertDialog;
 
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.CollectionReference;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.WriteBatch;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageReference;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.text.SimpleDateFormat;
@@ -58,6 +71,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -70,11 +84,16 @@ public class MainActivity extends AppCompatActivity {
 
     private FirebaseFirestore firestore;
     private SharedPreferences preferences;
+    private ConnectivityManager connectivityManager;
+    private ConnectivityManager.NetworkCallback networkCallback;
+    private boolean hasInternetConnection;
+    private boolean isActivityStarted;
 
     private ListenerRegistration chatsListener;
     private ListenerRegistration contactsListener;
     private ListenerRegistration messagesListener;
     private final List<ListenerRegistration> presenceListeners = new ArrayList<>();
+    private final List<PresenceBinding> activePresenceBindings = new ArrayList<>();
 
     private EditText searchInput;
     private ActivityResultLauncher<String[]> photoPicker;
@@ -85,6 +104,7 @@ public class MainActivity extends AppCompatActivity {
     private String activeConversationTitle;
     private String activeConversationSubtitle;
     private boolean activeConversationIsGroup;
+    private String activeConversationOtherUsernameLower;
 
     private static class ContactEntry {
         final String username;
@@ -92,13 +112,111 @@ public class MainActivity extends AppCompatActivity {
         final String displayName;
         final String status;
         final boolean online;
+        final String photoBase64;
 
-        ContactEntry(String username, String usernameLower, String displayName, String status, boolean online) {
+        ContactEntry(String username, String usernameLower, String displayName, String status,
+                     boolean online, String photoBase64) {
             this.username = username;
             this.usernameLower = usernameLower;
             this.displayName = displayName;
             this.status = status;
             this.online = online;
+            this.photoBase64 = photoBase64;
+        }
+    }
+
+    private final class AvatarBadge {
+        final FrameLayout root;
+        final ImageView image;
+        final TextView fallback;
+        final View onlineDot;
+        String currentPhotoValue;
+
+        AvatarBadge(String label, String photoBase64, boolean online, boolean group, int sizeDp, int dotDp) {
+            root = new FrameLayout(MainActivity.this);
+            root.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
+            image = new ImageView(MainActivity.this);
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            image.setBackgroundResource(group ? R.drawable.bg_group_avatar : R.drawable.bg_avatar);
+            image.setClipToOutline(true);
+            fallback = new TextView(MainActivity.this);
+            fallback.setGravity(Gravity.CENTER);
+            fallback.setText(initialOf(label));
+            fallback.setTextColor(0xFFFFFFFF);
+            fallback.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(14, sizeDp / 2));
+            fallback.setTypeface(null, Typeface.BOLD);
+            fallback.setBackgroundResource(group ? R.drawable.bg_group_avatar : R.drawable.bg_avatar);
+            root.addView(image, new FrameLayout.LayoutParams(-1, -1));
+            root.addView(fallback, new FrameLayout.LayoutParams(-1, -1));
+            onlineDot = new View(MainActivity.this);
+            onlineDot.setBackgroundResource(R.drawable.bg_online_dot);
+            FrameLayout.LayoutParams dotParams = new FrameLayout.LayoutParams(dp(dotDp), dp(dotDp),
+                    Gravity.TOP | Gravity.END);
+            root.addView(onlineDot, dotParams);
+            setPhoto(photoBase64);
+            setOnline(online);
+        }
+
+        void setPhoto(String encoded) {
+            if (TextUtils.isEmpty(encoded)) return;
+            if (encoded.equals(currentPhotoValue)) return;
+            currentPhotoValue = encoded;
+            if (encoded.startsWith("https://") || encoded.startsWith("gs://")) {
+                try {
+                    FirebaseStorage.getInstance().getReferenceFromUrl(encoded)
+                            .getBytes(20L * 1024L * 1024L)
+                            .addOnSuccessListener(bytes -> {
+                                Bitmap bitmap = decodePhotoBitmap(bytes);
+                                if (bitmap != null) {
+                                    image.setImageBitmap(bitmap);
+                                    image.setVisibility(View.VISIBLE);
+                                    fallback.setVisibility(View.GONE);
+                                }
+                            });
+                } catch (IllegalArgumentException ignored) { }
+                return;
+            }
+            try {
+                byte[] bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT);
+                Bitmap bitmap = decodePhotoBitmap(bytes);
+                if (bitmap != null) {
+                    image.setImageBitmap(bitmap);
+                    image.setVisibility(View.VISIBLE);
+                    fallback.setVisibility(View.GONE);
+                }
+            } catch (IllegalArgumentException ignored) { }
+        }
+
+        void setOnline(boolean online) {
+            onlineDot.setVisibility(online ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private final class PresenceBinding {
+        final AvatarBadge avatar;
+        final TextView statusText;
+        boolean remoteOnline;
+
+        PresenceBinding(AvatarBadge avatar, TextView statusText, boolean remoteOnline) {
+            this.avatar = avatar;
+            this.statusText = statusText;
+            updatePresence(remoteOnline);
+        }
+
+        void updatePresence(boolean online) {
+            remoteOnline = online;
+            render();
+        }
+
+        void render() {
+            boolean connected = hasInternetConnection && isActivityStarted;
+            boolean visibleOnline = connected && remoteOnline;
+            if (avatar != null) avatar.setOnline(visibleOnline);
+            if (statusText != null) {
+                statusText.setText(!connected ? "Connecting"
+                        : visibleOnline ? "Online" : "Last seen recently");
+                statusText.setTextColor(visibleOnline ? 0xFF32845A : 0xFF927E70);
+            }
         }
     }
 
@@ -109,6 +227,7 @@ public class MainActivity extends AppCompatActivity {
         AppCompatDelegate.setDefaultNightMode(darkMode
                 ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
         super.onCreate(savedInstanceState);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         if (!SessionManager.isLoggedIn(this)) {
             startActivity(new Intent(this, WelcomeActivity.class));
@@ -118,14 +237,15 @@ public class MainActivity extends AppCompatActivity {
 
         firestore = FirebaseFirestore.getInstance();
         preferences = getSharedPreferences(PROFILE_PREFS, MODE_PRIVATE);
-        photoPicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
-            if (uri != null) {
-                try {
-                    getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                } catch (SecurityException ignored) { }
-                preferences.edit().putString("photo_uri", uri.toString()).apply();
-                saveProfilePhoto(uri);
-                if (currentScreen.equals("profile")) showProfile();
+        photoPicker = registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), uris -> {
+            if (uris != null && !uris.isEmpty()) {
+                for (Uri uri : uris) {
+                    try {
+                        getContentResolver().takePersistableUriPermission(uri,
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } catch (SecurityException ignored) { }
+                    uploadProfilePhoto(uri);
+                }
             }
         });
         contactsPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -135,6 +255,9 @@ public class MainActivity extends AppCompatActivity {
         currentUsername = SessionManager.getUsername(this);
         currentUsernameLower = SessionManager.getUsernameLower(this);
         currentPhone = SessionManager.getPhone(this);
+        connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        registerNetworkCallback();
+        refreshInternetConnection();
 
         setupBackButton();
         showChats();
@@ -143,28 +266,89 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         clearListeners();
+        if (connectivityManager != null && networkCallback != null) {
+            try {
+                connectivityManager.unregisterNetworkCallback(networkCallback);
+            } catch (IllegalArgumentException ignored) { }
+        }
         super.onDestroy();
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-        setUserOnline(true);
+        isActivityStarted = true;
+        refreshInternetConnection();
+        setUserOnline(hasInternetConnection);
+        updateConnectionStatus();
+        for (PresenceBinding binding : activePresenceBindings) binding.render();
     }
 
     @Override
     protected void onStop() {
+        isActivityStarted = false;
         setUserOnline(false);
+        updateConnectionStatus();
+        for (PresenceBinding binding : activePresenceBindings) binding.render();
         super.onStop();
     }
 
     private void setUserOnline(boolean online) {
         if (firestore == null || TextUtils.isEmpty(currentUsernameLower)) return;
         Map<String, Object> presence = new HashMap<>();
-        presence.put("online", online);
-        if (!online) presence.put("lastSeen", FieldValue.serverTimestamp());
+        boolean connected = online && hasInternetConnection && isActivityStarted;
+        presence.put("online", connected);
+        if (!connected) presence.put("lastSeen", FieldValue.serverTimestamp());
         firestore.collection("profiles").document(currentUsernameLower)
                 .set(presence, SetOptions.merge());
+    }
+
+    private void registerNetworkCallback() {
+        if (connectivityManager == null) return;
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) { refreshInternetConnection(); }
+            @Override public void onLost(Network network) { refreshInternetConnection(); }
+            @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
+                refreshInternetConnection();
+            }
+        };
+        try {
+            connectivityManager.registerDefaultNetworkCallback(networkCallback);
+        } catch (RuntimeException ignored) { }
+    }
+
+    private void refreshInternetConnection() {
+        boolean connected = false;
+        if (connectivityManager != null) {
+            Network network = connectivityManager.getActiveNetwork();
+            NetworkCapabilities capabilities = network != null
+                    ? connectivityManager.getNetworkCapabilities(network) : null;
+            connected = capabilities != null
+                    && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        }
+        boolean changed = connected != hasInternetConnection;
+        hasInternetConnection = connected;
+        updateConnectionStatus();
+        if (changed) {
+            for (PresenceBinding binding : activePresenceBindings) binding.render();
+        }
+        if (changed && !TextUtils.isEmpty(currentUsernameLower)) {
+            setUserOnline(connected && isActivityStarted);
+        }
+    }
+
+    private void updateConnectionStatus() {
+        TextView connectionStatus = findViewById(R.id.homeConnectionStatus);
+        boolean connected = hasInternetConnection && isActivityStarted;
+        if (connectionStatus != null) connectionStatus.setText(connected ? "Online" : "Connecting");
+        View ownDot = findViewById(R.id.profileOnlineDot);
+        if (ownDot != null) ownDot.setVisibility(connected ? View.VISIBLE : View.GONE);
+    }
+
+    private boolean isRemoteUserOnline(DocumentSnapshot profile) {
+        return hasInternetConnection && isActivityStarted && profile != null
+                && Boolean.TRUE.equals(profile.getBoolean("online"));
     }
 
     private void clearListeners() {
@@ -180,8 +364,13 @@ public class MainActivity extends AppCompatActivity {
             messagesListener.remove();
             messagesListener = null;
         }
+        clearPresenceListeners();
+    }
+
+    private void clearPresenceListeners() {
         for (ListenerRegistration registration : presenceListeners) registration.remove();
         presenceListeners.clear();
+        activePresenceBindings.clear();
     }
 
     // ---------------- CHAT LIST ----------------
@@ -190,10 +379,32 @@ public class MainActivity extends AppCompatActivity {
         clearListeners();
         currentScreen = "chats";
         setContentView(R.layout.activity_main);
+        installSystemBarInsets();
         setupBottomNavigation();
 
         Button newConversationButton = findViewById(R.id.newConversationButton);
         newConversationButton.setOnClickListener(v -> showNewConversation());
+        ImageButton homeProfileAvatar = findViewById(R.id.homeProfileAvatar);
+        homeProfileAvatar.setOnClickListener(v -> showProfile());
+        if (homeProfileAvatar.getParent() instanceof View) {
+            ((View) homeProfileAvatar.getParent()).setOnClickListener(v -> showProfile());
+        }
+        updateConnectionStatus();
+        String localPhoto = preferences.getString("photo_uri", null);
+        if (!TextUtils.isEmpty(localPhoto)) {
+            try {
+                homeProfileAvatar.setImageURI(Uri.parse(localPhoto));
+                homeProfileAvatar.setImageTintList(null);
+                homeProfileAvatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            } catch (Exception ignored) { }
+        }
+        firestore.collection("profiles").document(currentUsernameLower).get().addOnSuccessListener(profile -> {
+            if (!currentScreen.equals("chats") || !profile.exists()) return;
+            String encoded = getProfilePhotoValue(profile);
+            if (!TextUtils.isEmpty(encoded)) {
+                loadPhotoInto(homeProfileAvatar, encoded, () -> homeProfileAvatar.setImageTintList(null));
+            }
+        });
 
         searchInput = findViewById(R.id.searchInput);
         LinearLayout conversationsContainer = findViewById(R.id.conversationsContainer);
@@ -223,6 +434,7 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
 
+                    clearPresenceListeners();
                     conversationsContainer.removeAllViews();
                     conversationCards.clear();
 
@@ -266,9 +478,11 @@ public class MainActivity extends AppCompatActivity {
         List<String> participants = (List<String>) doc.get("participants");
 
         String title = doc.getString("title");
+        String otherUsernameLower = null;
         if (!isGroup && participants != null) {
             for (String member : participants) {
                 if (!member.equals(currentUsernameLower)) {
+                    otherUsernameLower = member;
                     if (participantNamesRaw != null && participantNamesRaw.get(member) != null) {
                         title = String.valueOf(participantNamesRaw.get(member));
                     } else if (TextUtils.isEmpty(title)) {
@@ -319,15 +533,7 @@ public class MainActivity extends AppCompatActivity {
         cardParams.bottomMargin = dp(10);
         card.setLayoutParams(cardParams);
 
-        TextView avatar = new TextView(this);
-        LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        avatar.setLayoutParams(avatarParams);
-        avatar.setGravity(Gravity.CENTER);
-        avatar.setText(initialOf(title));
-        avatar.setTextColor(0xFFFFFFFF);
-        avatar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        avatar.setTypeface(null, Typeface.BOLD);
-        avatar.setBackgroundResource(isGroup ? R.drawable.bg_group_avatar : R.drawable.bg_avatar);
+        AvatarBadge avatar = new AvatarBadge(title, null, false, isGroup, 48, 14);
 
         LinearLayout textCol = new LinearLayout(this);
         LinearLayout.LayoutParams colParams = new LinearLayout.LayoutParams(
@@ -369,17 +575,32 @@ public class MainActivity extends AppCompatActivity {
         timeView.setTextColor(0xFF927E70);
         timeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
 
-        card.addView(avatar);
+        card.addView(avatar.root);
         card.addView(textCol);
         card.addView(timeView);
 
         final String finalTitle = title;
         final String finalSubtitle = subtitle;
+        final String finalOtherUsernameLower = otherUsernameLower;
+        if (!isGroup && !TextUtils.isEmpty(finalOtherUsernameLower)) {
+            PresenceBinding binding = new PresenceBinding(avatar, null, false);
+            activePresenceBindings.add(binding);
+            ListenerRegistration presenceListener = firestore.collection("profiles")
+                    .document(finalOtherUsernameLower)
+                    .addSnapshotListener((profile, error) -> {
+                        if (error == null && profile != null && profile.exists()) {
+                            avatar.setPhoto(getProfilePhotoValue(profile));
+                            binding.updatePresence(Boolean.TRUE.equals(profile.getBoolean("online")));
+                        }
+                    });
+            presenceListeners.add(presenceListener);
+        }
         card.setOnClickListener(v -> {
             activeConversationId = conversationId;
             activeConversationTitle = finalTitle;
             activeConversationSubtitle = finalSubtitle;
             activeConversationIsGroup = isGroup;
+            activeConversationOtherUsernameLower = finalOtherUsernameLower;
             showConversation();
         });
 
@@ -392,6 +613,7 @@ public class MainActivity extends AppCompatActivity {
         clearListeners();
         currentScreen = "contacts";
         setContentView(R.layout.activity_contacts);
+        installSystemBarInsets();
         setupBottomNavigation();
 
         LinearLayout contactsContainer = findViewById(R.id.contactsContainer);
@@ -522,14 +744,8 @@ public class MainActivity extends AppCompatActivity {
         cardParams.bottomMargin = dp(10);
         card.setLayoutParams(cardParams);
 
-        TextView avatar = new TextView(this);
-        avatar.setLayoutParams(new LinearLayout.LayoutParams(dp(46), dp(46)));
-        avatar.setGravity(Gravity.CENTER);
-        avatar.setText(initialOf(entry.displayName));
-        avatar.setTextColor(0xFFFFFFFF);
-        avatar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
-        avatar.setTypeface(null, Typeface.BOLD);
-        avatar.setBackgroundResource(R.drawable.bg_avatar);
+        AvatarBadge avatar = new AvatarBadge(entry.displayName, entry.photoBase64,
+                entry.online, false, 46, 13);
 
         LinearLayout textCol = new LinearLayout(this);
         LinearLayout.LayoutParams colParams = new LinearLayout.LayoutParams(
@@ -547,11 +763,11 @@ public class MainActivity extends AppCompatActivity {
         nameView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         nameView.setTypeface(null, Typeface.BOLD);
 
-        String meta = entry.online ? "Online"
-                : (!TextUtils.isEmpty(entry.status) ? entry.status : "Offline");
+        String meta = !hasInternetConnection ? "Connecting"
+                : entry.online ? "Online" : "Last seen recently";
         TextView statusView = new TextView(this);
         statusView.setText(meta);
-        statusView.setTextColor(entry.online ? 0xFF32845A : 0xFF927E70);
+        statusView.setTextColor(hasInternetConnection && entry.online ? 0xFF32845A : 0xFF927E70);
         statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -563,14 +779,16 @@ public class MainActivity extends AppCompatActivity {
         textCol.addView(nameView);
         textCol.addView(statusView);
 
+        PresenceBinding binding = new PresenceBinding(avatar, statusView, entry.online);
+        activePresenceBindings.add(binding);
+
         ListenerRegistration presenceListener = firestore.collection("profiles")
                 .document(entry.usernameLower)
                 .addSnapshotListener((profile, error) -> {
                     if (error != null || profile == null || !profile.exists()) return;
                     boolean online = Boolean.TRUE.equals(profile.getBoolean("online"));
-                    statusView.setText(online ? "Online"
-                            : (!TextUtils.isEmpty(entry.status) ? entry.status : "Offline"));
-                    statusView.setTextColor(online ? 0xFF32845A : 0xFF927E70);
+                    avatar.setPhoto(getProfilePhotoValue(profile));
+                    binding.updatePresence(online);
                 });
         presenceListeners.add(presenceListener);
 
@@ -580,7 +798,7 @@ public class MainActivity extends AppCompatActivity {
         chatLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         chatLabel.setTypeface(null, Typeface.BOLD);
 
-        card.addView(avatar);
+        card.addView(avatar.root);
         card.addView(textCol);
         card.addView(chatLabel);
 
@@ -594,10 +812,13 @@ public class MainActivity extends AppCompatActivity {
         clearListeners();
         currentScreen = "profile";
         setContentView(R.layout.activity_profile);
+        installSystemBarInsets();
         setupBottomNavigation();
 
         TextView avatarText = findViewById(R.id.profileAvatarText);
         ImageView avatarImage = findViewById(R.id.profileAvatarImage);
+        View ownOnlineDot = findViewById(R.id.profileOnlineDot);
+        View avatarFrame = findViewById(R.id.profileAvatarFrame);
         Button photoButton = findViewById(R.id.changeProfilePhotoButton);
         Button settingsButton = findViewById(R.id.openSettingsButton);
         TextView accountInfo = findViewById(R.id.profileAccountInfo);
@@ -615,6 +836,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         avatarText.setText(initialOf(!TextUtils.isEmpty(savedName) ? savedName : currentUsername));
+        ownOnlineDot.setVisibility(View.GONE);
         String photoUri = preferences.getString("photo_uri", null);
         if (!TextUtils.isEmpty(photoUri)) {
             try {
@@ -625,24 +847,48 @@ public class MainActivity extends AppCompatActivity {
         }
         photoButton.setOnClickListener(v -> photoPicker.launch(new String[]{"image/*"}));
         settingsButton.setOnClickListener(v -> showSettings());
+        avatarFrame.setOnClickListener(v -> showProfilePhotoPreview(avatarImage, avatarText));
 
-        firestore.collection("profiles")
+        ListenerRegistration ownProfileListener = firestore.collection("profiles")
                 .document(currentUsernameLower)
-                .get()
-                .addOnSuccessListener(doc -> {
-                    if (!currentScreen.equals("profile") || !doc.exists()) {
+                .addSnapshotListener((doc, error) -> {
+                    if (error != null || !currentScreen.equals("profile")
+                            || doc == null || !doc.exists()) {
                         return;
                     }
-                    String remotePhoto = doc.getString("photoBase64");
+                    String remotePhoto = getProfilePhotoValue(doc);
                     if (!TextUtils.isEmpty(remotePhoto)) {
-                        try {
-                            byte[] bytes = android.util.Base64.decode(remotePhoto, android.util.Base64.DEFAULT);
-                            avatarImage.setImageBitmap(BitmapFactory.decodeByteArray(bytes, 0, bytes.length));
-                            avatarImage.setVisibility(View.VISIBLE);
-                            avatarText.setVisibility(View.GONE);
-                        } catch (IllegalArgumentException ignored) { }
+                        setProfileImage(avatarImage, avatarText, remotePhoto);
+                    }
+                    ownOnlineDot.setVisibility(isRemoteUserOnline(doc)
+                            ? View.VISIBLE : View.GONE);
+                });
+        presenceListeners.add(ownProfileListener);
+
+        LinearLayout gallery = findViewById(R.id.profilePhotoGallery);
+        ListenerRegistration galleryListener = firestore.collection("profiles")
+                .document(currentUsernameLower).collection("photos")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .addSnapshotListener((photos, error) -> {
+                    if (error != null || photos == null || !currentScreen.equals("profile")) return;
+                    gallery.removeAllViews();
+                    for (DocumentSnapshot photoDoc : photos.getDocuments()) {
+                        String url = photoDoc.getString("url");
+                        if (TextUtils.isEmpty(url)) continue;
+                        ImageView thumbnail = new ImageView(this);
+                        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(68), dp(68));
+                        params.setMarginEnd(dp(8));
+                        thumbnail.setLayoutParams(params);
+                        thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        thumbnail.setBackgroundResource(R.drawable.bg_avatar);
+                        thumbnail.setClipToOutline(true);
+                        loadPhotoInto(thumbnail, url, null);
+                        thumbnail.setContentDescription("Set profile photo");
+                        thumbnail.setOnClickListener(v -> setPrimaryProfilePhoto(url, avatarImage, avatarText));
+                        gallery.addView(thumbnail);
                     }
                 });
+        presenceListeners.add(galleryListener);
 
     }
 
@@ -650,6 +896,7 @@ public class MainActivity extends AppCompatActivity {
         clearListeners();
         currentScreen = "settings";
         setContentView(R.layout.activity_settings);
+        installSystemBarInsets();
         setupBottomNavigation();
 
         SwitchMaterial darkModeSwitch = findViewById(R.id.darkModeSwitch);
@@ -709,12 +956,222 @@ public class MainActivity extends AppCompatActivity {
         finish();
     }
 
+    @SuppressWarnings("unchecked")
+    private void showGroupManagement() {
+        if (!activeConversationIsGroup || TextUtils.isEmpty(activeConversationId)) return;
+        clearListeners();
+        currentScreen = "group_management";
+        setContentView(R.layout.activity_group_management);
+        installSystemBarInsets();
+        setupBottomNavigation();
+
+        EditText titleInput = findViewById(R.id.groupTitleInput);
+        EditText memberInput = findViewById(R.id.groupMemberUsernameInput);
+        LinearLayout membersContainer = findViewById(R.id.groupMembersContainer);
+        TextView status = findViewById(R.id.groupManagementStatus);
+        Button renameButton = findViewById(R.id.renameGroupButton);
+        Button addMemberButton = findViewById(R.id.addGroupMemberButton);
+        Button muteButton = findViewById(R.id.muteGroupButton);
+        Button leaveButton = findViewById(R.id.leaveGroupButton);
+        Button deleteButton = findViewById(R.id.deleteGroupButton);
+        TextView backButton = findViewById(R.id.groupManagementBack);
+        backButton.setOnClickListener(v -> showConversation());
+
+        boolean muted = preferences.getBoolean("muted_group_" + activeConversationId, false);
+        muteButton.setText(muted ? "Unmute group" : "Mute group");
+        muteButton.setOnClickListener(v -> {
+            boolean newMuted = !preferences.getBoolean("muted_group_" + activeConversationId, false);
+            preferences.edit().putBoolean("muted_group_" + activeConversationId, newMuted).apply();
+            muteButton.setText(newMuted ? "Unmute group" : "Mute group");
+        });
+
+        refreshGroupManagement(titleInput, membersContainer, status);
+
+        renameButton.setOnClickListener(v -> {
+            String newTitle = titleInput.getText().toString().trim();
+            if (newTitle.isEmpty()) {
+                titleInput.setError("Enter a group name");
+                return;
+            }
+            firestore.collection("conversations").document(activeConversationId)
+                    .update("title", newTitle, "updatedAt", FieldValue.serverTimestamp())
+                    .addOnSuccessListener(unused -> {
+                        activeConversationTitle = newTitle;
+                        status.setText("Group name updated.");
+                    })
+                    .addOnFailureListener(error -> status.setText("Could not rename group: " + error.getMessage()));
+        });
+
+        addMemberButton.setOnClickListener(v -> {
+            String enteredUsername = memberInput.getText().toString().trim();
+            if (enteredUsername.startsWith("@")) enteredUsername = enteredUsername.substring(1);
+            if (enteredUsername.isEmpty()) {
+                memberInput.setError("Enter a username");
+                return;
+            }
+            final String username = enteredUsername;
+            String key = username.toLowerCase(Locale.ROOT);
+            status.setText("Adding member...");
+            firestore.collection("profiles").document(key).get().addOnSuccessListener(profile -> {
+                ContactEntry entry = contactFromProfile(profile);
+                if (entry == null) {
+                    status.setText("No discoverable account found for @" + username + ".");
+                    return;
+                }
+                DocumentReference groupRef = firestore.collection("conversations").document(activeConversationId);
+                groupRef.get().addOnSuccessListener(group -> {
+                    List<String> participants = (List<String>) group.get("participants");
+                    if (participants == null) participants = new ArrayList<>();
+                    if (participants.contains(entry.usernameLower)) {
+                        status.setText("That person is already in the group.");
+                        return;
+                    }
+                    List<String> updatedParticipants = new ArrayList<>(participants);
+                    updatedParticipants.add(entry.usernameLower);
+                    Map<String, Object> names = (Map<String, Object>) group.get("participantNames");
+                    Map<String, Object> updatedNames = names == null ? new HashMap<>() : new HashMap<>(names);
+                    updatedNames.put(entry.usernameLower, entry.displayName);
+                    groupRef.update("participants", updatedParticipants, "participantNames", updatedNames,
+                                    "updatedAt", FieldValue.serverTimestamp())
+                            .addOnSuccessListener(unused -> {
+                                memberInput.setText("");
+                                status.setText("Member added.");
+                                refreshGroupManagement(titleInput, membersContainer, status);
+                            })
+                            .addOnFailureListener(error -> status.setText("Could not add member: " + error.getMessage()));
+                }).addOnFailureListener(error -> status.setText("Could not load group: " + error.getMessage()));
+            }).addOnFailureListener(error -> status.setText("Could not find username: " + error.getMessage()));
+        });
+
+        leaveButton.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Leave this group?")
+                .setMessage("You can be added again by a group member.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Leave", (dialog, which) -> removeGroupMember(currentUsernameLower, true))
+                .show());
+
+        deleteButton.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Delete group for everyone?")
+                .setMessage("This removes the group and its messages for all members.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete group", (dialog, which) -> deleteGroupMessagesThenConversation())
+                .show());
+    }
+
+    @SuppressWarnings("unchecked")
+    private void refreshGroupManagement(EditText titleInput, LinearLayout membersContainer, TextView status) {
+        firestore.collection("conversations").document(activeConversationId).get()
+                .addOnSuccessListener(group -> {
+                    if (!currentScreen.equals("group_management") || !group.exists()) return;
+                    String title = group.getString("title");
+                    if (title != null) {
+                        titleInput.setText(title);
+                        activeConversationTitle = title;
+                    }
+                    List<String> participants = (List<String>) group.get("participants");
+                    activeConversationSubtitle = (participants == null ? 0 : participants.size()) + " members";
+                    Map<String, Object> names = (Map<String, Object>) group.get("participantNames");
+                    membersContainer.removeAllViews();
+                    if (participants == null) return;
+                    for (String username : participants) {
+                        LinearLayout row = new LinearLayout(this);
+                        row.setGravity(Gravity.CENTER_VERTICAL);
+                        row.setPadding(dp(12), dp(8), dp(8), dp(8));
+                        row.setBackgroundResource(R.drawable.bg_chat_item);
+                        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                        rowParams.bottomMargin = dp(6);
+                        row.setLayoutParams(rowParams);
+                        TextView name = new TextView(this);
+                        String display = names != null && names.get(username) != null
+                                ? String.valueOf(names.get(username)) : username;
+                        name.setText(username.equals(currentUsernameLower) ? display + " (you)" : display);
+                        name.setTextColor(0xFF3B241C);
+                        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                        row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                        if (!username.equals(currentUsernameLower)) {
+                            Button remove = new Button(this);
+                            remove.setText("Remove");
+                            remove.setAllCaps(false);
+                            remove.setOnClickListener(v -> new AlertDialog.Builder(this)
+                                    .setMessage("Remove " + display + " from the group?")
+                                    .setNegativeButton("Cancel", null)
+                                    .setPositiveButton("Remove", (dialog, which) -> removeGroupMember(username, false))
+                                    .show());
+                            row.addView(remove);
+                        }
+                        membersContainer.addView(row);
+                    }
+                })
+                .addOnFailureListener(error -> status.setText("Could not load group: " + error.getMessage()));
+    }
+
+    @SuppressWarnings("unchecked")
+    private void removeGroupMember(String usernameLower, boolean leaving) {
+        DocumentReference groupRef = firestore.collection("conversations").document(activeConversationId);
+        groupRef.get().addOnSuccessListener(group -> {
+            if (!group.exists()) {
+                showChats();
+                return;
+            }
+            List<String> members = (List<String>) group.get("participants");
+            List<String> updatedMembers = members == null ? new ArrayList<>() : new ArrayList<>(members);
+            updatedMembers.remove(usernameLower);
+            Map<String, Object> names = (Map<String, Object>) group.get("participantNames");
+            Map<String, Object> updatedNames = names == null ? new HashMap<>() : new HashMap<>(names);
+            updatedNames.remove(usernameLower);
+            if (updatedMembers.isEmpty()) {
+                deleteGroupMessagesThenConversation();
+                return;
+            }
+            groupRef.update("participants", updatedMembers, "participantNames", updatedNames,
+                            "updatedAt", FieldValue.serverTimestamp())
+                    .addOnSuccessListener(unused -> {
+                        if (leaving) showChats();
+                        else if (currentScreen.equals("group_management")) {
+                            EditText titleInput = findViewById(R.id.groupTitleInput);
+                            LinearLayout container = findViewById(R.id.groupMembersContainer);
+                            TextView status = findViewById(R.id.groupManagementStatus);
+                            status.setText("Member removed.");
+                            refreshGroupManagement(titleInput, container, status);
+                        }
+                    });
+        });
+    }
+
+    private void deleteGroupMessagesThenConversation() {
+        CollectionReference messages = firestore.collection("conversations")
+                .document(activeConversationId).collection("messages");
+        messages.limit(400).get().addOnSuccessListener(snapshot -> {
+            if (snapshot.isEmpty()) {
+                deleteGroupConversationDocument();
+                return;
+            }
+            WriteBatch batch = firestore.batch();
+            for (DocumentSnapshot message : snapshot.getDocuments()) batch.delete(message.getReference());
+            batch.commit().addOnSuccessListener(unused -> {
+                if (snapshot.size() == 400) deleteGroupMessagesThenConversation();
+                else deleteGroupConversationDocument();
+            });
+        });
+    }
+
+    private void deleteGroupConversationDocument() {
+        firestore.collection("conversations").document(activeConversationId).delete()
+                .addOnSuccessListener(unused -> {
+                    activeConversationId = null;
+                    activeConversationOtherUsernameLower = null;
+                    showChats();
+                });
+    }
+
     // ---------------- NEW CONVERSATION ----------------
 
     private void showNewConversation() {
         clearListeners();
         currentScreen = "new_conversation";
         setContentView(R.layout.activity_new_conversation);
+        installSystemBarInsets();
 
         RadioGroup conversationTypeGroup = findViewById(R.id.conversationTypeGroup);
         EditText groupNameInput = findViewById(R.id.groupNameInput);
@@ -786,11 +1243,6 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
 
-            if (isGroup && selected.size() < 2) {
-                selectionError.setText("Select at least two contacts for a group conversation.");
-                return;
-            }
-
             startButton.setEnabled(false);
 
             if (!isGroup) {
@@ -804,28 +1256,131 @@ public class MainActivity extends AppCompatActivity {
         cancelButton.setOnClickListener(v -> showChats());
     }
 
-    private void saveProfilePhoto(Uri uri) {
-        try (InputStream input = getContentResolver().openInputStream(uri)) {
-            if (input == null) return;
-            Bitmap source = BitmapFactory.decodeStream(input);
-            if (source == null) return;
-            int max = 256;
-            float scale = Math.min(1f, (float) max / Math.max(source.getWidth(), source.getHeight()));
-            Bitmap thumbnail = Bitmap.createScaledBitmap(source,
-                    Math.max(1, Math.round(source.getWidth() * scale)),
-                    Math.max(1, Math.round(source.getHeight() * scale)), true);
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            thumbnail.compress(Bitmap.CompressFormat.JPEG, 75, output);
-            String encoded = android.util.Base64.encodeToString(output.toByteArray(), android.util.Base64.NO_WRAP);
-            firestore.collection("profiles").document(currentUsernameLower)
-                    .set(Collections.singletonMap("photoBase64", encoded), SetOptions.merge())
-                    .addOnFailureListener(e -> Toast.makeText(this,
-                            "Could not save profile photo: " + e.getMessage(), Toast.LENGTH_SHORT).show());
-            if (thumbnail != source) thumbnail.recycle();
-            source.recycle();
-        } catch (Exception e) {
-            Toast.makeText(this, "Could not open that image.", Toast.LENGTH_SHORT).show();
+    private void uploadProfilePhoto(Uri uri) {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
+            Toast.makeText(this, "Sign in again to add photos.", Toast.LENGTH_SHORT).show();
+            return;
         }
+        String photoId = UUID.randomUUID().toString();
+        String uid = FirebaseAuth.getInstance().getCurrentUser().getUid();
+        StorageReference photoRef = FirebaseStorage.getInstance().getReference()
+                .child("profile_photos/" + uid + "/" + photoId);
+        photoRef.putFile(uri)
+                .continueWithTask(task -> {
+                    if (!task.isSuccessful()) throw task.getException();
+                    return photoRef.getDownloadUrl();
+                })
+                .addOnSuccessListener(downloadUri -> {
+                    String url = downloadUri.toString();
+                    Map<String, Object> photo = new HashMap<>();
+                    photo.put("url", url);
+                    photo.put("createdAt", FieldValue.serverTimestamp());
+                    firestore.collection("profiles").document(currentUsernameLower)
+                            .collection("photos").document(photoId).set(photo);
+                    setPrimaryProfilePhoto(url, null, null);
+                    Toast.makeText(this, "Photo added to your profile.", Toast.LENGTH_SHORT).show();
+                })
+                .addOnFailureListener(error -> Toast.makeText(this,
+                        "Could not upload photo: " + error.getMessage(), Toast.LENGTH_SHORT).show());
+    }
+
+    private void setPrimaryProfilePhoto(String url, ImageView target, TextView fallback) {
+        firestore.collection("profiles").document(currentUsernameLower)
+                .set(Collections.singletonMap("photoUrl", url), SetOptions.merge())
+                .addOnSuccessListener(unused -> {
+                    if (target != null && fallback != null && currentScreen.equals("profile")) {
+                        setProfileImage(target, fallback, url);
+                    }
+                })
+                .addOnFailureListener(error -> Toast.makeText(this,
+                        "Could not select profile photo: " + error.getMessage(), Toast.LENGTH_SHORT).show());
+    }
+
+    private void setProfileImage(ImageView image, TextView fallback, String photoValue) {
+        loadPhotoInto(image, photoValue, () -> {
+            image.setVisibility(View.VISIBLE);
+            fallback.setVisibility(View.GONE);
+        });
+    }
+
+    private void showProfilePhotoPreview(ImageView avatarImage, TextView fallback) {
+        Dialog dialog = new Dialog(this);
+        FrameLayout backdrop = new FrameLayout(this);
+        backdrop.setBackgroundColor(0xFF3B241C);
+        ImageView largeImage = new ImageView(this);
+        largeImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        largeImage.setBackgroundResource(R.drawable.bg_group_avatar);
+        largeImage.setClipToOutline(true);
+        FrameLayout.LayoutParams imageParams = new FrameLayout.LayoutParams(dp(280), dp(280), Gravity.CENTER);
+        backdrop.addView(largeImage, imageParams);
+        if (avatarImage.getVisibility() == View.VISIBLE && avatarImage.getDrawable() != null) {
+            largeImage.setImageDrawable(avatarImage.getDrawable());
+        } else {
+            TextView largeFallback = new TextView(this);
+            largeFallback.setLayoutParams(imageParams);
+            largeFallback.setGravity(Gravity.CENTER);
+            largeFallback.setText(fallback.getText());
+            largeFallback.setTextColor(0xFFFFFFFF);
+            largeFallback.setTextSize(TypedValue.COMPLEX_UNIT_SP, 92);
+            largeFallback.setBackgroundResource(R.drawable.bg_group_avatar);
+            backdrop.addView(largeFallback);
+        }
+        dialog.setContentView(backdrop);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(0xFF3B241C));
+            dialog.getWindow().setLayout(dp(320), dp(340));
+            dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        }
+        dialog.show();
+        if (dialog.getWindow() != null) dialog.getWindow().setLayout(dp(320), dp(340));
+        backdrop.setOnClickListener(v -> dialog.dismiss());
+    }
+
+    private void loadPhotoInto(ImageView image, String photoValue, Runnable onLoaded) {
+        if (TextUtils.isEmpty(photoValue)) return;
+        if (photoValue.equals(image.getTag())) return;
+        image.setTag(photoValue);
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        if (photoValue.startsWith("https://") || photoValue.startsWith("gs://")) {
+            try {
+                FirebaseStorage.getInstance().getReferenceFromUrl(photoValue)
+                        .getBytes(20L * 1024L * 1024L)
+                        .addOnSuccessListener(bytes -> {
+                            if (!photoValue.equals(image.getTag())) return;
+                            Bitmap bitmap = decodePhotoBitmap(bytes);
+                            if (bitmap != null) {
+                                image.setImageBitmap(bitmap);
+                                if (onLoaded != null) onLoaded.run();
+                            }
+                        });
+            } catch (IllegalArgumentException ignored) { }
+            return;
+        }
+        try {
+            byte[] bytes = android.util.Base64.decode(photoValue, android.util.Base64.DEFAULT);
+            Bitmap bitmap = decodePhotoBitmap(bytes);
+            if (bitmap != null) {
+                image.setImageBitmap(bitmap);
+                if (onLoaded != null) onLoaded.run();
+            }
+        } catch (IllegalArgumentException ignored) { }
+    }
+
+    private String getProfilePhotoValue(DocumentSnapshot profile) {
+        String url = profile.getString("photoUrl");
+        return !TextUtils.isEmpty(url) ? url : profile.getString("photoBase64");
+    }
+
+    private Bitmap decodePhotoBitmap(byte[] bytes) {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = 1;
+        while (Math.max(bounds.outWidth, bounds.outHeight) / options.inSampleSize > 512) {
+            options.inSampleSize *= 2;
+        }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
     }
 
     private void openOrCreatePrivateConversation(ContactEntry other) {
@@ -852,6 +1407,7 @@ public class MainActivity extends AppCompatActivity {
                         activeConversationTitle = other.displayName;
                         activeConversationSubtitle = "Private conversation";
                         activeConversationIsGroup = false;
+                        activeConversationOtherUsernameLower = other.usernameLower;
                         showConversation();
                         return;
                     }
@@ -876,6 +1432,7 @@ public class MainActivity extends AppCompatActivity {
                                 activeConversationTitle = other.displayName;
                                 activeConversationSubtitle = "Private conversation";
                                 activeConversationIsGroup = false;
+                                activeConversationOtherUsernameLower = other.usernameLower;
                                 showConversation();
                             })
                             .addOnFailureListener(e -> Toast.makeText(
@@ -915,9 +1472,10 @@ public class MainActivity extends AppCompatActivity {
             selectedNames.add(entry.displayName);
         }
 
-        String groupTitle = !TextUtils.isEmpty(customGroupName)
+        String requestedGroupTitle = !TextUtils.isEmpty(customGroupName)
                 ? customGroupName
                 : String.join(", ", selectedNames);
+        final String groupTitle = TextUtils.isEmpty(requestedGroupTitle) ? "My group" : requestedGroupTitle;
 
         DocumentReference convoRef = firestore.collection("conversations").document();
 
@@ -937,6 +1495,7 @@ public class MainActivity extends AppCompatActivity {
                     activeConversationTitle = groupTitle;
                     activeConversationSubtitle = participants.size() + " members";
                     activeConversationIsGroup = true;
+                    activeConversationOtherUsernameLower = null;
                     showConversation();
                 })
                 .addOnFailureListener(e -> {
@@ -951,9 +1510,11 @@ public class MainActivity extends AppCompatActivity {
         clearListeners();
         currentScreen = "conversation";
         setContentView(R.layout.activity_conversation);
+        installSystemBarInsets();
 
         TextView title = findViewById(R.id.conversationTitle);
         TextView subtitle = findViewById(R.id.conversationSubtitle);
+        FrameLayout avatarHost = findViewById(R.id.conversationAvatarHost);
         TextView backButton = findViewById(R.id.backToChatsButton);
         EditText messageInput = findViewById(R.id.messageInput);
         Button sendButton = findViewById(R.id.sendMessageButton);
@@ -964,6 +1525,32 @@ public class MainActivity extends AppCompatActivity {
         title.setText(activeConversationTitle);
         subtitle.setText(activeConversationSubtitle);
         backButton.setOnClickListener(v -> showChats());
+
+        AvatarBadge conversationAvatar = new AvatarBadge(activeConversationTitle, null,
+                false, activeConversationIsGroup, 42, 13);
+        avatarHost.addView(conversationAvatar.root,
+                new FrameLayout.LayoutParams(dp(42), dp(42)));
+        if (activeConversationIsGroup) {
+            avatarHost.setClickable(true);
+            avatarHost.setFocusable(true);
+            avatarHost.setOnClickListener(v -> showGroupManagement());
+        } else {
+            avatarHost.setOnClickListener(null);
+        }
+        if (!activeConversationIsGroup && !TextUtils.isEmpty(activeConversationOtherUsernameLower)) {
+            final String otherUsername = activeConversationOtherUsernameLower;
+            PresenceBinding binding = new PresenceBinding(conversationAvatar, subtitle, false);
+            activePresenceBindings.add(binding);
+            ListenerRegistration presenceListener = firestore.collection("profiles")
+                    .document(otherUsername)
+                    .addSnapshotListener((profile, error) -> {
+                        if (error != null || profile == null || !profile.exists()) return;
+                        boolean online = Boolean.TRUE.equals(profile.getBoolean("online"));
+                        conversationAvatar.setPhoto(getProfilePhotoValue(profile));
+                        binding.updatePresence(online);
+                    });
+            presenceListeners.add(presenceListener);
+        }
 
         if (TextUtils.isEmpty(activeConversationId)) {
             emptyMessagesText.setText("No conversation selected.");
@@ -1098,10 +1685,29 @@ public class MainActivity extends AppCompatActivity {
 
     // ---------------- BOTTOM NAVIGATION ----------------
 
+    private void installSystemBarInsets() {
+        ViewGroup content = findViewById(android.R.id.content);
+        if (content == null || content.getChildCount() == 0) return;
+        View root = content.getChildAt(0);
+        int left = root.getPaddingLeft();
+        int top = root.getPaddingTop();
+        int right = root.getPaddingRight();
+        int bottom = root.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
+            androidx.core.graphics.Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars());
+            androidx.core.graphics.Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            view.setPadding(left + bars.left, top + bars.top,
+                    right + bars.right, bottom + Math.max(bars.bottom, ime.bottom));
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(root);
+    }
+
     private void setupBottomNavigation() {
-        TextView chats = findViewById(R.id.navChats);
-        TextView contacts = findViewById(R.id.navContacts);
-        TextView profile = findViewById(R.id.navProfile);
+        ImageButton chats = findViewById(R.id.navChats);
+        ImageButton contacts = findViewById(R.id.navContacts);
+        ImageButton profile = findViewById(R.id.navProfile);
 
         chats.setOnClickListener(v -> showChats());
         contacts.setOnClickListener(v -> showContacts());
@@ -1110,9 +1716,12 @@ public class MainActivity extends AppCompatActivity {
         int selectedColor = 0xFFE8D5C4;
         int normalColor = 0xFFFFFFFF;
 
-        chats.setTextColor(currentScreen.equals("chats") ? selectedColor : normalColor);
-        contacts.setTextColor(currentScreen.equals("contacts") ? selectedColor : normalColor);
-        profile.setTextColor(currentScreen.equals("profile") ? selectedColor : normalColor);
+        chats.setImageTintList(android.content.res.ColorStateList.valueOf(
+                currentScreen.equals("chats") ? selectedColor : normalColor));
+        contacts.setImageTintList(android.content.res.ColorStateList.valueOf(
+                currentScreen.equals("contacts") ? selectedColor : normalColor));
+        profile.setImageTintList(android.content.res.ColorStateList.valueOf(
+                currentScreen.equals("profile") || currentScreen.equals("settings") ? selectedColor : normalColor));
     }
 
     // ---------------- CONVERSATION SEARCH ----------------
@@ -1170,7 +1779,8 @@ public class MainActivity extends AppCompatActivity {
             }
             String status = doc.getString("status");
             entries.add(new ContactEntry(username, usernameLower, displayName,
-                    status != null ? status : "", Boolean.TRUE.equals(doc.getBoolean("online"))));
+                    status != null ? status : "", isRemoteUserOnline(doc),
+                    getProfilePhotoValue(doc)));
         }
 
         Collections.sort(entries, (a, b) -> a.displayName.compareToIgnoreCase(b.displayName));
@@ -1192,7 +1802,7 @@ public class MainActivity extends AppCompatActivity {
         if (TextUtils.isEmpty(displayName)) displayName = username;
         String status = doc.getString("status");
         return new ContactEntry(username, usernameLower, displayName, status != null ? status : "",
-                Boolean.TRUE.equals(doc.getBoolean("online")));
+                isRemoteUserOnline(doc), getProfilePhotoValue(doc));
     }
 
     private boolean isUsernameSearchEnabled(DocumentSnapshot doc) {
@@ -1247,7 +1857,9 @@ public class MainActivity extends AppCompatActivity {
                 new OnBackPressedCallback(true) {
                     @Override
                     public void handleOnBackPressed() {
-                        if (currentScreen.equals("settings")) {
+                        if (currentScreen.equals("group_management")) {
+                            showConversation();
+                        } else if (currentScreen.equals("settings")) {
                             showProfile();
                         } else if (!currentScreen.equals("chats")) {
                             showChats();
