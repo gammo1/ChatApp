@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#FAF6F1">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="22dp"
+        android:background="#3B241C">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="New conversation"
+            android:textColor="#FFFFFF"
+            android:textSize="24sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Choose who you want to talk to"
+            android:textColor="#E8D5C4"
+            android:textSize="14sp"
+            android:layout_marginTop="4dp"/>
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Conversation type"
+                android:textColor="#3B241C"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="10dp"/>
+
+            <RadioGroup
+                android:id="@+id/conversationTypeGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp"
+                android:background="@drawable/bg_chat_item">
+
+                <RadioButton
+                    android:id="@+id/privateChatOption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Private conversation"
+                    android:textColor="#3B241C"
+                    android:checked="true"
+                    android:buttonTint="#79513D"/>
+
+                <RadioButton
+                    android:id="@+id/groupChatOption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Group conversation"
+                    android:textColor="#3B241C"
+                    android:buttonTint="#79513D"/>
+            </RadioGroup>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Select contacts"
+                android:textColor="#3B241C"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:layout_marginTop="22dp"
+                android:layout_marginBottom="10dp"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="For a private chat, select one person. For a group, select at least two."
+                android:textColor="#927E70"
+                android:textSize="13sp"
+                android:layout_marginBottom="12dp"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_chat_item"
+                android:padding="12dp">
+
+                <CheckBox
+                    android:id="@+id/selectAbebe"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Abebe"
+                    android:textColor="#3B241C"
+                    android:buttonTint="#79513D"/>
+
+                <CheckBox
+                    android:id="@+id/selectMekdes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Mekdes"
+                    android:textColor="#3B241C"
+                    android:buttonTint="#79513D"/>
+
+                <CheckBox
+                    android:id="@+id/selectHana"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Hana"
+                    android:textColor="#3B241C"
+                    android:buttonTint="#79513D"/>
+
+                <CheckBox
+                    android:id="@+id/selectDawit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Dawit"
+                    android:textColor="#3B241C"
+                    android:buttonTint="#79513D"/>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/selectionError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#B3261E"
+                android:textSize="13sp"
+                android:layout_marginTop="10dp"/>
+
+            <Button
+                android:id="@+id/startConversationButton"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="18dp"
+                android:text="Start conversation"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#79513D"/>
+
+            <Button
+                android:id="@+id/cancelConversationButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:text="Cancel"
+                android:textAllCaps="false"
+                android:textColor="#79513D"
+                android:backgroundTint="#E8D5C4"/>
+
+        </LinearLayout>
+    </ScrollView>
+
+</LinearLayout>
