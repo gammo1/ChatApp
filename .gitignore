@@ -6,3 +6,10 @@ local.properties
 google-services.json
 *.iml
 .DS_Store
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+service-account*.json
+*serviceAccountKey*.json

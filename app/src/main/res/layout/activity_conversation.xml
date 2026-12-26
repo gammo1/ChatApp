@@ -9,10 +9,11 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="92dp"
+        android:id="@+id/pageHeader"
+        android:layout_height="@dimen/page_header_height"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginBottom="-12dp"
+        android:layout_marginBottom="@dimen/page_header_overlap"
         android:paddingStart="12dp"
         android:paddingEnd="16dp"
         android:background="@drawable/bg_header_curve">
@@ -98,13 +99,24 @@
         android:padding="10dp"
         android:background="#FFFFFF">
 
+        <ImageButton
+            android:id="@+id/sendPhotoButton"
+            android:layout_width="44dp"
+            android:layout_height="48dp"
+            android:src="@android:drawable/ic_menu_gallery"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Send photo" />
+
         <EditText
             android:id="@+id/messageInput"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
             android:hint="Write a message..."
-            android:singleLine="true"
+            android:minHeight="48dp"
+            android:maxLines="4"
+            android:gravity="start|center_vertical"
+            android:inputType="textCapSentences|textMultiLine"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
             android:textSize="14sp"

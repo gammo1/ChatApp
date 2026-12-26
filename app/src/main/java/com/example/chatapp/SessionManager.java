@@ -33,7 +33,8 @@ public final class SessionManager {
     }
 
     public static boolean isLoggedIn(Context context) {
-        return getPrefs(context).getBoolean(KEY_LOGGED_IN, false);
+        return getPrefs(context).getBoolean(KEY_LOGGED_IN, false)
+                && !getUsername(context).trim().isEmpty();
     }
 
     public static String getUsername(Context context) {

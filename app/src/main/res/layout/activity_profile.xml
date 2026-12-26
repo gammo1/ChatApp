@@ -7,10 +7,11 @@
     android:background="@color/app_background"
     >
 
-    <FrameLayout
+    <com.example.chatapp.ProfileHeaderLayout
         android:layout_width="match_parent"
-        android:layout_height="190dp"
-        android:layout_marginBottom="-12dp"
+        android:id="@+id/pageHeader"
+        android:layout_height="@dimen/page_header_height"
+        android:layout_marginBottom="@dimen/page_header_overlap"
         android:background="@drawable/bg_header_curve">
 
         <FrameLayout
@@ -18,14 +19,14 @@
             android:layout_width="100dp"
             android:layout_height="100dp"
             android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="40dp">
+            android:layout_marginBottom="44dp"
+            android:background="@drawable/bg_group_avatar"
+            android:clipToOutline="true">
             <ImageView
                 android:id="@+id/profileAvatarImage"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
-                android:background="@drawable/bg_group_avatar"
-                android:clipToOutline="true"
                 android:visibility="gone" />
             <TextView
                 android:id="@+id/profileAvatarText"
@@ -35,17 +36,17 @@
                 android:text="G"
                 android:textColor="#FFFFFF"
                 android:textSize="38sp"
-                android:textStyle="bold"
-                android:background="@drawable/bg_group_avatar" />
+                android:textStyle="bold" />
             <View
                 android:id="@+id/profileOnlineDot"
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_gravity="top|end"
+                android:layout_margin="16dp"
                 android:background="@drawable/bg_online_dot"
                 android:visibility="gone" />
         </FrameLayout>
-    </FrameLayout>
+    </com.example.chatapp.ProfileHeaderLayout>
 
     <ScrollView
         android:layout_width="match_parent"
@@ -85,18 +86,6 @@
                     android:textColor="#FFFFFF"
                     android:backgroundTint="#79513D"/>
             </LinearLayout>
-
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:scrollbars="none">
-                <LinearLayout
-                    android:id="@+id/profilePhotoGallery"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
 
             <TextView
                 android:id="@+id/profileAccountInfo"
