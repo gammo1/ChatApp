@@ -142,14 +142,13 @@
                 android:background="@drawable/bg_search"/>
 
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/searchUserButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="8dp"
                 android:text="Search username"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="@color/theme_primary"/>
+                android:textAllCaps="false"/>
 
             <TextView
                 android:id="@+id/selectionError"
@@ -160,24 +159,22 @@
                 android:layout_marginTop="10dp"/>
 
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/startConversationButton"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="18dp"
                 android:text="Start conversation"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="@color/theme_primary"/>
+                android:textAllCaps="false"/>
 
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/cancelConversationButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="8dp"
                 android:text="Cancel"
-                android:textAllCaps="false"
-                android:textColor="@color/theme_primary"
-                android:backgroundTint="@color/theme_soft"/>
+                android:textAllCaps="false"/>
 
         </LinearLayout>
     </ScrollView>

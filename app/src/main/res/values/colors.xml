@@ -11,4 +11,7 @@
     <color name="theme_medium">#6799D4</color>
     <color name="theme_border">#DCE8F6</color>
     <color name="theme_link">#2466B3</color>
+    <color name="button_blue">#2466B3</color>
+    <color name="button_surface">#FFFFFF</color>
+    <color name="button_outline">#B7D0EE</color>
 </resources>

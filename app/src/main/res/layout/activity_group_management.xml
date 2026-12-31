@@ -59,6 +59,7 @@
             android:padding="18dp">
 
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/changeGroupPhotoButton"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
@@ -90,14 +91,13 @@
                     android:textColor="@color/app_text"
                     android:background="@drawable/bg_search" />
                 <Button
+                    style="@style/Widget.ChatApp.Button"
                     android:id="@+id/renameGroupButton"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
                     android:text="Save"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:backgroundTint="@color/theme_primary" />
+                    android:textAllCaps="false" />
             </LinearLayout>
 
             <TextView
@@ -124,14 +124,13 @@
                     android:textColor="@color/app_text"
                     android:background="@drawable/bg_search" />
                 <Button
+                    style="@style/Widget.ChatApp.Button"
                     android:id="@+id/addGroupMemberButton"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
                     android:text="Add"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:backgroundTint="@color/theme_primary" />
+                    android:textAllCaps="false" />
             </LinearLayout>
 
             <TextView
@@ -156,32 +155,29 @@
                 android:textColor="@color/app_muted" />
 
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/muteGroupButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="14dp"
                 android:text="Mute group"
-                android:textAllCaps="false"
-                android:textColor="@color/theme_primary"
-                android:backgroundTint="@color/theme_soft" />
+                android:textAllCaps="false" />
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/leaveGroupButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="8dp"
                 android:text="Leave group"
-                android:textAllCaps="false"
-                android:textColor="@color/theme_primary"
-                android:backgroundTint="@color/theme_soft" />
+                android:textAllCaps="false" />
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/deleteGroupButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="8dp"
                 android:text="Delete group for everyone"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#A33B32" />
+                android:textAllCaps="false" />
         </LinearLayout>
     </ScrollView>
 

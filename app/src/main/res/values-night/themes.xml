@@ -3,6 +3,7 @@
     <style name="Base.Theme.ChatApp" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/theme_medium</item>
         <item name="colorSecondary">@color/theme_medium</item>
+        <item name="materialButtonStyle">@style/Widget.ChatApp.Button</item>
         <!-- Customize your dark theme here. -->
         <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
     </style>

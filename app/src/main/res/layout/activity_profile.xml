@@ -68,24 +68,31 @@
                 android:layout_marginTop="8dp">
 
                 <Button
+                    style="@style/Widget.ChatApp.Button"
                     android:id="@+id/changeProfilePhotoButton"
                     android:layout_width="wrap_content"
                     android:layout_height="44dp"
                     android:text="Add photos"
-                    android:textAllCaps="false"
-                    android:textColor="@color/theme_primary"
-                    android:backgroundTint="@color/theme_soft"/>
+                    android:textAllCaps="false"/>
 
                 <Button
+                    style="@style/Widget.ChatApp.Button"
                     android:id="@+id/openSettingsButton"
                     android:layout_width="wrap_content"
                     android:layout_height="44dp"
                     android:layout_marginStart="10dp"
                     android:text="Settings ⚙"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:backgroundTint="@color/theme_primary"/>
+                    android:textAllCaps="false"/>
             </LinearLayout>
+
+            <Button
+                style="@style/Widget.ChatApp.Button"
+                android:id="@+id/myQrCodeButton"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:text="My QR code"
+                android:textAllCaps="false" />
 
             <TextView
                 android:id="@+id/profileAccountInfo"

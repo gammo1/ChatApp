@@ -53,14 +53,14 @@
             android:layout_weight="1" />
 
         <Button
+            style="@style/Widget.ChatApp.Button"
             android:id="@+id/newConversationButton"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
             android:text="+ New"
             android:textAllCaps="false"
             android:textSize="13sp"
-            android:textColor="@color/theme_header"
-            android:backgroundTint="@color/theme_soft"
+
             android:paddingStart="14dp"
             android:paddingEnd="14dp"/>
     </LinearLayout>

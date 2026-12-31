@@ -34,25 +34,23 @@
         android:layout_marginBottom="40dp"/>
 
     <Button
+        style="@style/Widget.ChatApp.Button"
         android:id="@+id/registerButton"
         android:layout_width="match_parent"
         android:layout_height="55dp"
         android:text="Register"
-        android:textColor="#FFFFFF"
         android:textAllCaps="false"
-        android:textSize="16sp"
-        android:backgroundTint="@color/theme_primary"/>
+        android:textSize="16sp"/>
 
     <Button
+        style="@style/Widget.ChatApp.Button"
         android:id="@+id/loginButton"
         android:layout_width="match_parent"
         android:layout_height="55dp"
         android:layout_marginTop="15dp"
         android:text="Login"
-        android:textColor="@color/theme_primary"
         android:textAllCaps="false"
-        android:textSize="16sp"
-        android:backgroundTint="@color/theme_soft"/>
+        android:textSize="16sp"/>
 
 </LinearLayout>
 </LinearLayout>

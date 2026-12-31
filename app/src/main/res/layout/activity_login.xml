@@ -79,14 +79,14 @@
             android:backgroundTint="@color/theme_medium"/>
 
         <Button
+            style="@style/Widget.ChatApp.Button"
             android:id="@+id/loginSubmitButton"
             android:layout_width="match_parent"
             android:layout_height="55dp"
             android:text="Login"
             android:textAllCaps="false"
             android:textSize="16sp"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="@color/theme_primary"
+
             android:layout_marginTop="30dp"/>
 
         <TextView

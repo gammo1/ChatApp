@@ -281,18 +281,18 @@ final class ProfilePhotoViewer {
     private void button(LinearLayout parent, String text, Runnable action) {
         TextView button = new TextView(activity);
         button.setText(text);
-        button.setTextColor(0xFFFFFFFF);
+        button.setTextColor(activity.getColor(R.color.button_blue));
         button.setTextSize(13);
         button.setGravity(Gravity.CENTER);
         button.setMinHeight(dp(42));
         button.setPadding(dp(8), 0, dp(8), 0);
-        android.util.TypedValue background = new android.util.TypedValue();
-        activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, background, true);
-        if (background.resourceId != 0) button.setBackgroundResource(background.resourceId);
+        button.setBackgroundResource(R.drawable.bg_button_white);
         if ("‹".equals(text)) button.setContentDescription("Previous photo");
         if ("›".equals(text)) button.setContentDescription("Next photo");
         button.setOnClickListener(v -> action.run());
-        parent.addView(button, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+        params.setMargins(dp(2), 0, dp(2), 0);
+        parent.addView(button, params);
     }
 
     private void move(int delta) {

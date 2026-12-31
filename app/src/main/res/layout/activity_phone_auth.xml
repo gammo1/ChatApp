@@ -59,12 +59,12 @@
             android:backgroundTint="@color/theme_medium" />
 
         <Button
+            style="@style/Widget.ChatApp.Button"
             android:id="@+id/sendCodeButton"
             android:layout_width="match_parent"
             android:layout_height="55dp"
             android:text="Send verification code"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="@color/theme_primary"
+
             android:layout_marginTop="18dp" />
 
         <LinearLayout
@@ -97,21 +97,21 @@
                 android:backgroundTint="@color/theme_medium" />
 
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/verifyCodeButton"
                 android:layout_width="match_parent"
                 android:layout_height="55dp"
                 android:text="Verify and continue"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="@color/theme_primary"
+
                 android:layout_marginTop="14dp" />
 
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/resendCodeButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Resend code"
-                android:textColor="@color/theme_primary"
-                android:backgroundTint="@color/theme_soft"
+
                 android:layout_marginTop="8dp" />
 
         </LinearLayout>

@@ -149,34 +149,31 @@
             </LinearLayout>
 
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/changeUsernameButton"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
                 android:layout_marginTop="12dp"
                 android:text="Change username"
-                android:textAllCaps="false"
-                android:textColor="@color/theme_primary"
-                android:backgroundTint="@color/theme_soft" />
+                android:textAllCaps="false" />
 
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/settingsDoneButton"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
                 android:layout_marginTop="20dp"
                 android:text="Done"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="@color/theme_primary" />
+                android:textAllCaps="false" />
 
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/settingsLogoutButton"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
                 android:layout_marginTop="10dp"
                 android:text="Log out"
-                android:textAllCaps="false"
-                android:textColor="@color/theme_primary"
-                android:backgroundTint="@color/theme_soft" />
+                android:textAllCaps="false" />
         </LinearLayout>
     </ScrollView>
 

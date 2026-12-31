@@ -117,6 +117,8 @@ public class MainActivity extends AppCompatActivity {
     private ActivityResultLauncher<String[]> conversationPhotoPicker;
     private ActivityResultLauncher<String[]> groupPhotoPicker;
     private ActivityResultLauncher<Intent> savePhotoPicker;
+    private ActivityResultLauncher<com.journeyapps.barcodescanner.ScanOptions> qrScanner;
+    private ActivityResultLauncher<String> saveQrPicker;
     private String pendingSavePhotoUrl;
     private byte[] pendingSavePhotoBytes;
     private String photoTargetId;
@@ -249,6 +251,12 @@ public class MainActivity extends AppCompatActivity {
 
         firestore = FirebaseFirestore.getInstance();
         preferences = getSharedPreferences(PROFILE_PREFS, MODE_PRIVATE);
+        qrScanner = registerForActivityResult(new com.journeyapps.barcodescanner.ScanContract(), result -> {
+            if (result.getContents() != null) connectFromQr(result.getContents());
+        });
+        saveQrPicker = registerForActivityResult(new ActivityResultContracts.CreateDocument("image/png"), uri -> {
+            if (uri != null && !TextUtils.isEmpty(currentUsernameLower)) saveConnectQr(uri);
+        });
         photoPicker = registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), uris -> {
             if (uris != null && !uris.isEmpty()) {
                 for (Uri uri : uris) {
@@ -831,6 +839,14 @@ public class MainActivity extends AppCompatActivity {
         EditText usernameInput = findViewById(R.id.usernameSearchInput);
         Button searchButton = findViewById(R.id.searchUserButton);
         Button phoneContactsButton = findViewById(R.id.findPhoneContactsButton);
+        findViewById(R.id.scanQrCodeButton).setOnClickListener(v -> {
+            com.journeyapps.barcodescanner.ScanOptions options = new com.journeyapps.barcodescanner.ScanOptions();
+            options.setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE);
+            options.setPrompt("Scan a ChatApp connect QR code");
+            options.setBeepEnabled(false);
+            options.setOrientationLocked(false);
+            qrScanner.launch(options);
+        });
         emptyContactsText.setText("Search by username to find someone and start a chat.");
         searchButton.setOnClickListener(v -> {
             String enteredUsername = usernameInput.getText().toString().trim();
@@ -1056,6 +1072,7 @@ public class MainActivity extends AppCompatActivity {
         }
         photoButton.setOnClickListener(v -> photoPicker.launch(new String[]{"image/*"}));
         settingsButton.setOnClickListener(v -> showSettings());
+        findViewById(R.id.myQrCodeButton).setOnClickListener(v -> showMyQrCode());
         bindProfilePhotos(currentUsernameLower, true, (FrameLayout) avatarFrame, avatarImage, avatarText, ownOnlineDot);
 
     }
@@ -1129,7 +1146,11 @@ public class MainActivity extends AppCompatActivity {
         View dot = findViewById(R.id.profileOnlineDot);
         fallback.setText(initialOf(username));
         findViewById(R.id.changeProfilePhotoButton).setVisibility(View.GONE);
-        findViewById(R.id.openSettingsButton).setVisibility(View.GONE);
+        Button startChat = findViewById(R.id.openSettingsButton);
+        startChat.setText("Start chat");
+        startChat.setVisibility(View.VISIBLE);
+        startChat.setEnabled(false);
+        findViewById(R.id.myQrCodeButton).setVisibility(View.GONE);
         View nav = findViewById(R.id.navChats);
         ((View) nav.getParent()).setVisibility(View.GONE);
         TextView info = findViewById(R.id.profileAccountInfo);
@@ -1149,8 +1170,76 @@ public class MainActivity extends AppCompatActivity {
             if (error == null && profile != null && profile.exists()) {
                 String display = profile.getString("username");
                 if (!TextUtils.isEmpty(display)) info.setText("@" + display);
+                ContactEntry entry = contactFromProfile(profile, true);
+                if (entry != null) {
+                    startChat.setEnabled(true);
+                    startChat.setOnClickListener(v -> openOrCreatePrivateConversation(entry));
+                }
             }
         }));
+    }
+
+    private void showMyQrCode() {
+        try {
+            Bitmap qr = ConnectQr.image(currentUsernameLower);
+            FrameLayout container = new FrameLayout(this);
+            container.setPadding(dp(20), dp(12), dp(20), dp(12));
+            ImageView image = new ImageView(this);
+            image.setImageBitmap(qr);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            image.setContentDescription("Your ChatApp connect QR code");
+            int size = Math.min(dp(300), getResources().getDisplayMetrics().widthPixels - dp(72));
+            container.addView(image, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+            new AlertDialog.Builder(this).setTitle("My QR code").setView(container)
+                    .setNegativeButton("Close", null)
+                    .setNeutralButton("Save", (dialog, which) -> saveQrPicker.launch("ChatApp-QR.png"))
+                    .setPositiveButton("Share", (dialog, which) -> shareConnectQr(qr)).show();
+        } catch (Exception error) {
+            Toast.makeText(this, "Could not create QR code.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void saveConnectQr(Uri destination) {
+        try (java.io.OutputStream out = getContentResolver().openOutputStream(destination)) {
+            if (out == null || !ConnectQr.image(currentUsernameLower).compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                throw new java.io.IOException("Could not write QR code");
+            }
+            Toast.makeText(this, "QR code saved.", Toast.LENGTH_SHORT).show();
+        } catch (Exception error) {
+            Toast.makeText(this, "Could not save QR code.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void shareConnectQr(Bitmap qr) {
+        try {
+            java.io.File folder = new java.io.File(getCacheDir(), "qr");
+            if (!folder.exists() && !folder.mkdirs()) throw new java.io.IOException("Cannot create QR file");
+            java.io.File file = new java.io.File(folder, "ChatApp-QR.png");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
+                if (!qr.compress(Bitmap.CompressFormat.PNG, 100, out)) throw new java.io.IOException("Cannot write QR file");
+            }
+            Uri uri = androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".qrfiles", file);
+            Intent share = new Intent(Intent.ACTION_SEND).setType("image/png")
+                    .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            share.setClipData(android.content.ClipData.newUri(getContentResolver(), "ChatApp QR code", uri));
+            startActivity(Intent.createChooser(share, "Share QR code"));
+        } catch (Exception error) {
+            Toast.makeText(this, "Could not share QR code.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void connectFromQr(String contents) {
+        String id = ConnectQr.accountId(contents);
+        if (id == null) { Toast.makeText(this, "This is not a ChatApp connect QR code.", Toast.LENGTH_SHORT).show(); return; }
+        if (id.equals(currentUsernameLower)) { Toast.makeText(this, "This is your QR code.", Toast.LENGTH_SHORT).show(); return; }
+        firestore.collection("profiles").document(id).get().addOnSuccessListener(profile -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (!profile.exists() || !isUsernameSearchEnabled(profile) || contactFromProfile(profile, true) == null) {
+                Toast.makeText(this, "This account is unavailable for QR connection.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            showOtherProfile(id);
+        }).addOnFailureListener(error -> Toast.makeText(this, "Could not load this account.", Toast.LENGTH_SHORT).show());
     }
 
     private void closeOtherProfile() {
@@ -1542,7 +1631,7 @@ public class MainActivity extends AppCompatActivity {
                         });
                         row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                         if (creator && !username.equals(currentUsernameLower)) {
-                            Button remove = new Button(this);
+                            Button remove = new com.google.android.material.button.MaterialButton(this);
                             remove.setText("Remove");
                             remove.setAllCaps(false);
                             remove.setOnClickListener(v -> new AlertDialog.Builder(this)
@@ -2333,10 +2422,11 @@ public class MainActivity extends AppCompatActivity {
         toolbar.setBackgroundColor(0xBB123D73);
         TextView close = photoViewerButton("‹  Close");
         close.setOnClickListener(v -> dialog.dismiss());
-        toolbar.addView(close, new LinearLayout.LayoutParams(0, dp(52), 1));
+        toolbar.addView(close, new LinearLayout.LayoutParams(-2, dp(44)));
+        toolbar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         TextView save = photoViewerButton("Save");
         save.setOnClickListener(v -> savePhoto(url));
-        toolbar.addView(save, new LinearLayout.LayoutParams(-2, dp(52)));
+        toolbar.addView(save, new LinearLayout.LayoutParams(-2, dp(44)));
         screen.addView(toolbar, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
         dialog.setContentView(screen);
         dialog.show();
@@ -2354,7 +2444,8 @@ public class MainActivity extends AppCompatActivity {
     private TextView photoViewerButton(String label) {
         TextView button = new TextView(this);
         button.setText(label);
-        button.setTextColor(0xFFFFFFFF);
+        button.setTextColor(ContextCompat.getColor(this, R.color.button_blue));
+        button.setBackgroundResource(R.drawable.bg_button_white);
         button.setTextSize(16);
         button.setGravity(Gravity.CENTER_VERTICAL);
         button.setPadding(dp(16), 0, dp(16), 0);
@@ -2448,11 +2539,10 @@ public class MainActivity extends AppCompatActivity {
             TextView row = new TextView(this);
             row.setText(option);
             row.setTextSize(16);
-            row.setTextColor(ContextCompat.getColor(this, option.startsWith("Delete")
-                    ? R.color.app_text : R.color.theme_primary));
+            row.setTextColor(ContextCompat.getColor(this, R.color.button_blue));
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(16), 0, dp(16), 0);
-            row.setBackgroundResource(R.drawable.bg_chat_item);
+            row.setBackgroundResource(R.drawable.bg_button_white);
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, dp(48));
             rowParams.topMargin = dp(4);
             menu.addView(row, rowParams);

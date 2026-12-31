@@ -60,25 +60,32 @@
                 android:background="@drawable/bg_search"/>
 
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/searchUserButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="10dp"
                 android:layout_marginBottom="16dp"
                 android:text="Search username"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="@color/theme_primary"/>
+                android:textAllCaps="false"/>
 
             <Button
+                style="@style/Widget.ChatApp.Button"
                 android:id="@+id/findPhoneContactsButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginBottom="12dp"
                 android:text="Find saved phone contacts"
-                android:textAllCaps="false"
-                android:textColor="@color/theme_primary"
-                android:backgroundTint="@color/theme_soft"/>
+                android:textAllCaps="false"/>
+
+            <Button
+                style="@style/Widget.ChatApp.Button"
+                android:id="@+id/scanQrCodeButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="12dp"
+                android:text="Scan QR code"
+                android:textAllCaps="false" />
 
             <TextView
                 android:id="@+id/emptyContactsText"
