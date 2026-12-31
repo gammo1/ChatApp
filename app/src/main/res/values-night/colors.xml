@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="app_background">#171412</color>
-    <color name="app_text">#F4EAE2</color>
-    <color name="app_muted">#C1ADA0</color>
+    <color name="app_background">#101C2B</color>
+    <color name="app_text">#EAF3FF</color>
+    <color name="app_muted">#A9BED7</color>
+    <color name="theme_link">#82B7FF</color>
 </resources>

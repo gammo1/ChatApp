@@ -5,33 +5,48 @@
     android:orientation="vertical"
     android:background="@color/app_background">
 
-    <LinearLayout
+    <com.example.chatapp.ProfileHeaderLayout
         android:layout_width="match_parent"
         android:id="@+id/pageHeader"
         android:layout_height="@dimen/page_header_height"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
         android:layout_marginBottom="@dimen/page_header_overlap"
-        android:padding="20dp"
         android:background="@drawable/bg_header_curve">
         <TextView
             android:id="@+id/groupManagementBack"
             android:layout_width="40dp"
-            android:layout_height="match_parent"
+            android:layout_height="48dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="12dp"
             android:gravity="center"
             android:text="‹"
             android:textColor="#FFFFFF"
             android:textSize="34sp"
             android:clickable="true"
             android:focusable="true" />
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Group management"
-            android:textColor="#FFFFFF"
-            android:textSize="23sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+        <FrameLayout
+            android:id="@+id/groupAvatarFrame"
+            android:layout_width="100dp"
+            android:layout_height="100dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="44dp"
+            android:background="@drawable/bg_group_avatar"
+            android:clipToOutline="true">
+            <TextView
+                android:id="@+id/groupAvatarText"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textColor="#FFFFFF"
+                android:textSize="38sp"
+                android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/groupPhotoImage"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop" />
+        </FrameLayout>
+    </com.example.chatapp.ProfileHeaderLayout>
 
     <ScrollView
         android:layout_width="match_parent"
@@ -43,22 +58,13 @@
             android:orientation="vertical"
             android:padding="18dp">
 
-            <ImageView
-                android:id="@+id/groupPhotoImage"
-                android:layout_width="80dp"
-                android:layout_height="80dp"
-                android:layout_gravity="center_horizontal"
-                android:scaleType="centerCrop"
-                android:background="@drawable/bg_group_avatar"
-                android:clipToOutline="true"
-                android:contentDescription="Group photo" />
             <Button
                 android:id="@+id/changeGroupPhotoButton"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginBottom="16dp"
-                android:text="Change group photo"
+                android:text="Add group photos"
                 android:textAllCaps="false" />
 
             <TextView
@@ -91,7 +97,7 @@
                     android:text="Save"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF"
-                    android:backgroundTint="#79513D" />
+                    android:backgroundTint="@color/theme_primary" />
             </LinearLayout>
 
             <TextView
@@ -125,7 +131,7 @@
                     android:text="Add"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF"
-                    android:backgroundTint="#79513D" />
+                    android:backgroundTint="@color/theme_primary" />
             </LinearLayout>
 
             <TextView
@@ -156,8 +162,8 @@
                 android:layout_marginTop="14dp"
                 android:text="Mute group"
                 android:textAllCaps="false"
-                android:textColor="#79513D"
-                android:backgroundTint="#E8D5C4" />
+                android:textColor="@color/theme_primary"
+                android:backgroundTint="@color/theme_soft" />
             <Button
                 android:id="@+id/leaveGroupButton"
                 android:layout_width="match_parent"
@@ -165,8 +171,8 @@
                 android:layout_marginTop="8dp"
                 android:text="Leave group"
                 android:textAllCaps="false"
-                android:textColor="#79513D"
-                android:backgroundTint="#E8D5C4" />
+                android:textColor="@color/theme_primary"
+                android:backgroundTint="@color/theme_soft" />
             <Button
                 android:id="@+id/deleteGroupButton"
                 android:layout_width="match_parent"

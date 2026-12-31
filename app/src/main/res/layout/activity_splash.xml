@@ -12,6 +12,6 @@
         android:layout_height="180dp"
         android:contentDescription="App logo"
         android:scaleType="fitCenter"
-        android:src="@drawable/app_logo" />
+        android:src="@drawable/app_logo_blue" />
 
 </LinearLayout>

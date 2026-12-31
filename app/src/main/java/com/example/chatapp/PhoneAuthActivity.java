@@ -235,8 +235,9 @@ public class PhoneAuthActivity extends AppCompatActivity {
                     if (document.exists()) {
                         String existingUsername = document.getString("username");
                         if (!TextUtils.isEmpty(existingUsername)) {
-                            String usernameLower = existingUsername.toLowerCase(java.util.Locale.ROOT);
-                            SessionManager.saveSession(this, uid, existingUsername, phone);
+                            String usernameLower = document.getString("usernameLower");
+                            if (TextUtils.isEmpty(usernameLower)) usernameLower = existingUsername.toLowerCase(java.util.Locale.ROOT);
+                            SessionManager.saveSession(this, uid, existingUsername, phone, usernameLower);
                             firestore.collection("profiles")
                                     .document(usernameLower)
                                     .get()

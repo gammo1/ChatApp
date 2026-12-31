@@ -37,6 +37,7 @@ final class ProfilePhotoViewer {
         void load(ImageView image, String url, java.util.function.Consumer<Boolean> finished);
         void delete(Photo photo);
         void select(Photo photo);
+        void save(Photo photo);
     }
 
     private final Activity activity;
@@ -140,7 +141,7 @@ final class ProfilePhotoViewer {
         params.topMargin = -header.getPaddingTop();
         header.addView(panel, params);
         header.setBackground(new CurvedBackground(dp(56)));
-        movingBackground.setColor(0xFF3B241C);
+        movingBackground.setColor(0xFF123D73);
         avatar.setBackground(movingBackground);
         avatar.bringToFront();
         render();
@@ -257,17 +258,21 @@ final class ProfilePhotoViewer {
             controls.addView(count);
             button(controls, "›", () -> move(1));
         }
-        if (own && !loading && !loadFailed && !photos.isEmpty()) {
+        if (own && !photos.isEmpty()) {
             Photo photo = photos.get(index);
-            if (!photo.url.equals(primary)) button(controls, "Set as profile", () -> actions.select(photo));
+            if (!loading && !loadFailed && !photo.url.equals(primary)) button(controls, "Set as main", () -> actions.select(photo));
             button(controls, "Delete", () -> actions.delete(photo));
+        }
+        if (!photos.isEmpty()) {
+            Photo photo = photos.get(index);
+            button(controls, "Save", () -> actions.save(photo));
         }
         button(controls, "Close", this::collapse);
     }
 
     private TextView addLabel(FrameLayout area, String text) {
         TextView label = new TextView(activity);
-        label.setTextColor(0xFFE8D5C4);
+        label.setTextColor(0xFFDCEBFF);
         label.setText(text);
         area.addView(label, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         return label;
@@ -309,7 +314,7 @@ final class ProfilePhotoViewer {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private final int depth;
-        CurvedBackground(int depth) { this.depth = depth; paint.setColor(0xFF3B241C); }
+        CurvedBackground(int depth) { this.depth = depth; paint.setColor(0xFF123D73); }
         @Override public void draw(Canvas canvas) {
             float w = getBounds().width(), h = getBounds().height();
             path.reset();

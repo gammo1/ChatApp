@@ -69,7 +69,7 @@ public class LoginActivity extends AppCompatActivity {
                 .document(usernameLower)
                 .get()
                 .addOnSuccessListener(document -> {
-                    if (!document.exists()) {
+                    if (!document.exists() || !usernameLower.equals(document.getString("usernameLower"))) {
                         loginButton.setEnabled(true);
                         loginStatus.setText("Invalid username or password.");
                         return;
@@ -87,6 +87,8 @@ public class LoginActivity extends AppCompatActivity {
                     String uid = document.getString("uid");
                     String canonicalUsername = document.getString("username");
                     String phone = document.getString("phone");
+                    String accountId = document.getString("accountId");
+                    if (TextUtils.isEmpty(accountId)) accountId = usernameLower;
 
                     if (TextUtils.isEmpty(canonicalUsername)) {
                         canonicalUsername = username;
@@ -96,12 +98,12 @@ public class LoginActivity extends AppCompatActivity {
                             this,
                             uid != null ? uid : "",
                             canonicalUsername,
-                            phone != null ? phone : ""
+                            phone != null ? phone : "", accountId
                     );
 
                     final String resolvedUsername = canonicalUsername;
                     firestore.collection("profiles")
-                            .document(usernameLower)
+                            .document(accountId)
                             .get()
                             .addOnSuccessListener(profileDoc -> {
                                 String displayName = profileDoc.exists()

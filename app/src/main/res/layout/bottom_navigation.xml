@@ -4,7 +4,7 @@
     android:layout_height="60dp"
     android:orientation="horizontal"
     android:gravity="center"
-    android:background="#3B241C"
+    android:background="@color/theme_header"
     android:paddingStart="8dp"
     android:paddingEnd="8dp">
 
@@ -17,7 +17,7 @@
         android:contentDescription="Chats"
         android:scaleType="center"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:tint="#E8D5C4" />
+        android:tint="@color/theme_soft" />
 
     <ImageButton
         android:id="@+id/navContacts"

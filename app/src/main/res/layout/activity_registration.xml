@@ -68,7 +68,7 @@
             android:padding="14dp"
             android:textColor="@color/app_text"
             android:textColorHint="@color/app_muted"
-            android:backgroundTint="#B88968"/>
+            android:backgroundTint="@color/theme_medium"/>
 
         <TextView
             android:layout_width="wrap_content"
@@ -88,7 +88,7 @@
             android:padding="14dp"
             android:textColor="@color/app_text"
             android:textColorHint="@color/app_muted"
-            android:backgroundTint="#B88968"/>
+            android:backgroundTint="@color/theme_medium"/>
 
         <TextView
             android:layout_width="wrap_content"
@@ -108,7 +108,7 @@
             android:padding="14dp"
             android:textColor="@color/app_text"
             android:textColorHint="@color/app_muted"
-            android:backgroundTint="#B88968"/>
+            android:backgroundTint="@color/theme_medium"/>
 
         <Button
             android:id="@+id/continueButton"
@@ -118,7 +118,7 @@
             android:textAllCaps="false"
             android:textSize="16sp"
             android:textColor="#FFFFFF"
-            android:backgroundTint="#79513D"
+            android:backgroundTint="@color/theme_primary"
             android:layout_marginTop="28dp"/>
 
         <TextView
@@ -126,7 +126,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text=""
-            android:textColor="#79513D"
+            android:textColor="@color/theme_primary"
             android:textSize="13sp"
             android:gravity="center"
             android:layout_marginTop="14dp"/>
@@ -136,7 +136,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Already have an account? Login"
-            android:textColor="#79513D"
+            android:textColor="@color/theme_primary"
             android:textSize="14sp"
             android:gravity="center"
             android:padding="16dp"

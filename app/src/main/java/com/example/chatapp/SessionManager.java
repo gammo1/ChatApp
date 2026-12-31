@@ -10,6 +10,7 @@ public final class SessionManager {
     private static final String KEY_UID = "uid";
     private static final String KEY_USERNAME = "username";
     private static final String KEY_PHONE = "phone";
+    private static final String KEY_ACCOUNT_ID = "account_id";
 
     private SessionManager() {
     }
@@ -24,11 +25,16 @@ public final class SessionManager {
             String username,
             String phone
     ) {
+        saveSession(context, uid, username, phone, username.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    public static void saveSession(Context context, String uid, String username, String phone, String accountId) {
         getPrefs(context).edit()
                 .putBoolean(KEY_LOGGED_IN, true)
                 .putString(KEY_UID, uid)
                 .putString(KEY_USERNAME, username)
                 .putString(KEY_PHONE, phone)
+                .putString(KEY_ACCOUNT_ID, accountId)
                 .apply();
     }
 
@@ -42,11 +48,15 @@ public final class SessionManager {
     }
 
     public static String getUsernameLower(Context context) {
-        return getUsername(context).toLowerCase(java.util.Locale.ROOT);
+        return getPrefs(context).getString(KEY_ACCOUNT_ID, getUsername(context).toLowerCase(java.util.Locale.ROOT));
     }
 
     public static String getPhone(Context context) {
         return getPrefs(context).getString(KEY_PHONE, "");
+    }
+
+    public static String getUid(Context context) {
+        return getPrefs(context).getString(KEY_UID, "");
     }
 
     public static void clearSession(Context context) {

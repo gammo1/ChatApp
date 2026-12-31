@@ -41,7 +41,7 @@
         android:textColor="#FFFFFF"
         android:textAllCaps="false"
         android:textSize="16sp"
-        android:backgroundTint="#79513D"/>
+        android:backgroundTint="@color/theme_primary"/>
 
     <Button
         android:id="@+id/loginButton"
@@ -49,10 +49,10 @@
         android:layout_height="55dp"
         android:layout_marginTop="15dp"
         android:text="Login"
-        android:textColor="#79513D"
+        android:textColor="@color/theme_primary"
         android:textAllCaps="false"
         android:textSize="16sp"
-        android:backgroundTint="#E8D5C4"/>
+        android:backgroundTint="@color/theme_soft"/>
 
 </LinearLayout>
 </LinearLayout>

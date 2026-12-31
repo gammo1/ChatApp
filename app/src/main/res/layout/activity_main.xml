@@ -43,7 +43,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Connecting"
-                android:textColor="#E8D5C4"
+                android:textColor="@color/theme_soft"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -59,8 +59,8 @@
             android:text="+ New"
             android:textAllCaps="false"
             android:textSize="13sp"
-            android:textColor="@color/app_text"
-            android:backgroundTint="#E8D5C4"
+            android:textColor="@color/theme_header"
+            android:backgroundTint="@color/theme_soft"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"/>
     </LinearLayout>

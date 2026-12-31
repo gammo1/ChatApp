@@ -28,7 +28,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Choose who you want to talk to"
-            android:textColor="#E8D5C4"
+            android:textColor="@color/theme_soft"
             android:textSize="14sp"
             android:layout_marginTop="4dp"/>
     </LinearLayout>
@@ -68,7 +68,7 @@
                     android:text="Private conversation"
                     android:textColor="@color/app_text"
                     android:checked="true"
-                    android:buttonTint="#79513D"/>
+                    android:buttonTint="@color/theme_primary"/>
 
                 <RadioButton
                     android:id="@+id/groupChatOption"
@@ -76,7 +76,7 @@
                     android:layout_height="wrap_content"
                     android:text="Group conversation"
                     android:textColor="@color/app_text"
-                    android:buttonTint="#79513D"/>
+                    android:buttonTint="@color/theme_primary"/>
             </RadioGroup>
 
             <EditText
@@ -149,7 +149,7 @@
                 android:text="Search username"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
-                android:backgroundTint="#79513D"/>
+                android:backgroundTint="@color/theme_primary"/>
 
             <TextView
                 android:id="@+id/selectionError"
@@ -167,7 +167,7 @@
                 android:text="Start conversation"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
-                android:backgroundTint="#79513D"/>
+                android:backgroundTint="@color/theme_primary"/>
 
             <Button
                 android:id="@+id/cancelConversationButton"
@@ -176,8 +176,8 @@
                 android:layout_marginTop="8dp"
                 android:text="Cancel"
                 android:textAllCaps="false"
-                android:textColor="#79513D"
-                android:backgroundTint="#E8D5C4"/>
+                android:textColor="@color/theme_primary"
+                android:backgroundTint="@color/theme_soft"/>
 
         </LinearLayout>
     </ScrollView>

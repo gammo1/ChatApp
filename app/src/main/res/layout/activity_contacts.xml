@@ -68,7 +68,7 @@
                 android:text="Search username"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
-                android:backgroundTint="#79513D"/>
+                android:backgroundTint="@color/theme_primary"/>
 
             <Button
                 android:id="@+id/findPhoneContactsButton"
@@ -77,8 +77,8 @@
                 android:layout_marginBottom="12dp"
                 android:text="Find saved phone contacts"
                 android:textAllCaps="false"
-                android:textColor="#79513D"
-                android:backgroundTint="#E8D5C4"/>
+                android:textColor="@color/theme_primary"
+                android:backgroundTint="@color/theme_soft"/>
 
             <TextView
                 android:id="@+id/emptyContactsText"

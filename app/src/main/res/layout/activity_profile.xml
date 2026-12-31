@@ -73,8 +73,8 @@
                     android:layout_height="44dp"
                     android:text="Add photos"
                     android:textAllCaps="false"
-                    android:textColor="#79513D"
-                    android:backgroundTint="#E8D5C4"/>
+                    android:textColor="@color/theme_primary"
+                    android:backgroundTint="@color/theme_soft"/>
 
                 <Button
                     android:id="@+id/openSettingsButton"
@@ -84,18 +84,20 @@
                     android:text="Settings ⚙"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF"
-                    android:backgroundTint="#79513D"/>
+                    android:backgroundTint="@color/theme_primary"/>
             </LinearLayout>
 
             <TextView
                 android:id="@+id/profileAccountInfo"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@drawable/bg_chat_item"
+                android:padding="16dp"
                 android:text=""
                 android:textColor="@color/app_muted"
                 android:textSize="13sp"
                 android:gravity="center"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="16dp"
                 android:layout_marginBottom="20dp"/>
 
         </LinearLayout>

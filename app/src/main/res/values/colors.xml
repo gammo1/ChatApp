@@ -2,7 +2,13 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="app_background">#FAF6F1</color>
-    <color name="app_text">#3B241C</color>
-    <color name="app_muted">#927E70</color>
+    <color name="app_background">#FFFFFF</color>
+    <color name="app_text">#163455</color>
+    <color name="app_muted">#526B85</color>
+    <color name="theme_header">#123D73</color>
+    <color name="theme_primary">#2466B3</color>
+    <color name="theme_soft">#DCEBFF</color>
+    <color name="theme_medium">#6799D4</color>
+    <color name="theme_border">#DCE8F6</color>
+    <color name="theme_link">#2466B3</color>
 </resources>
